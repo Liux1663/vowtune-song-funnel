@@ -4,13 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{BRAND_NAME}} — Turn Your Story Into a Custom Studio Song in 2 Minutes</title>
-  <!-- Google Tag (GTM-PDCFNL66) -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDCFNL66"></script>
+  <!-- Google Ads Tag (AW-18649675969) + GTM (GTM-PDCFNL66) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18649675969"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    gtag('config', 'AW-18649675969');
   </script>
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PDCFNL66');</script>
   <meta name="description" content="Create a deeply personal custom song with their real name and memories in 2 minutes. Hear 2 free previews before you pay. One-time $29 — zero subscriptions." />
   <style>
     :root {
@@ -48,9 +50,14 @@
       margin: 0 auto;
       padding: 18px 20px;
       display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
       justify-content: space-between;
       align-items: center;
     }
+    .nav-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .nav-link { font-size: 13px; font-weight: 700; color: var(--burgundy); text-decoration: none; }
+    .nav-link:hover { text-decoration: underline; }
     .logo {
       font-family: Georgia, serif;
       font-size: 24px;
@@ -349,7 +356,10 @@
 
   <header>
     <a class="logo" href="/"><span class="logo-dot"></span> {{BRAND_NAME}}</a>
-    <span class="nav-badge">One-Time Payment · Zero Subscriptions</span>
+    <div class="nav-right">
+      <a class="nav-link" href="/find">Find My Song</a>
+      <span class="nav-badge">One-Time Payment · Zero Subscriptions</span>
+    </div>
   </header>
 
   <main class="hero">
@@ -490,8 +500,8 @@
 
       <!-- STEP 4 -->
       <div class="step" data-step="4">
-        <h2>Where should we send your 2 free previews?</h2>
-        <p class="hint">No credit card needed. You'll hear both 35-second studio previews right on the next screen.</p>
+        <h2>Save your private preview link &amp; receipt</h2>
+        <p class="hint">No credit card needed. You'll hear both 35-second studio previews right on the next screen, and you can recover your song anytime using this email.</p>
 
         <label class="field-label" for="senderName">Your First Name (for the gift dedication)</label>
         <input type="text" id="senderName" placeholder="e.g., David" maxlength="60" />
@@ -532,8 +542,9 @@
   </section>
 
   <footer>
-    <div>© 2026 {{MERCHANT_LEGAL_NAME}} ({{BRAND_NAME}}) · Instant Digital Keepsake Studio</div>
+    <div>© 2026 {{FOOTER_ENTITY}} · Instant Digital Keepsake Studio</div>
     <div style="margin-top:8px;">
+      <a href="/find">Find My Song</a>
       <a href="/terms">Terms of Service</a>
       <a href="/privacy">Privacy Policy</a>
       <a href="/refund">14-Day Refund Guarantee</a>
@@ -576,7 +587,7 @@
         }
         if (currentBtn) { currentBtn.classList.remove('playing'); currentBtn.textContent = '▶ Play'; }
         player.src = '/api/samples/' + key;
-        player.play();
+        player.play().catch(() => {});
         btn.classList.add('playing');
         btn.textContent = '❚❚ Pause';
         currentBtn = btn;
@@ -653,8 +664,8 @@
     async function submitOrder() {
       showErr('');
       const email = document.getElementById('email').value.trim();
-      if (!email || !email.includes('@')) {
-        showErr('Please enter a valid email address so we can save your preview link.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        showErr('Please enter a valid email address (e.g. name@example.com) so we can save your preview link.');
         return;
       }
       const btn = document.getElementById('submitBtn');
@@ -689,6 +700,13 @@
         btn.textContent = 'Create My 2 Free Previews ♪';
       }
     }
+
+    document.getElementById('recipientName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); nextStep(2); }
+    });
+    document.getElementById('email').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitOrder(); }
+    });
   </script>
 </body>
 </html>

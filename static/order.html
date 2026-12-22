@@ -4,13 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Your Custom Song Previews — {{BRAND_NAME}}</title>
-  <!-- Google Tag (GTM-PDCFNL66) -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDCFNL66"></script>
+  <!-- Google Ads Tag (AW-18649675969) + GTM (GTM-PDCFNL66) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18649675969"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    gtag('config', 'AW-18649675969');
   </script>
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PDCFNL66');</script>
   <style>
     :root {
       --cream: #FAF6EF;
@@ -26,7 +28,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--cream); color: var(--ink); line-height: 1.55; }
-    header { max-width: 960px; margin: 0 auto; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
+    header { max-width: 960px; margin: 0 auto; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
     .logo { font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: var(--burgundy); text-decoration: none; }
     .wrap { max-width: 960px; margin: 0 auto; padding: 10px 20px 60px; }
     .card { background: var(--paper); border: 1px solid var(--border); border-radius: 20px; padding: 26px 24px; box-shadow: 0 14px 36px rgba(76,18,29,0.07); margin-bottom: 22px; }
@@ -38,6 +40,13 @@
       margin: 18px auto; animation: spin 1s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .prog-wrap { max-width: 520px; margin: 20px auto 10px; text-align: left; }
+    .prog-bar-bg { width: 100%; height: 10px; background: #EFE4D4; border-radius: 999px; overflow: hidden; }
+    .prog-bar-fill { height: 100%; width: 12%; background: linear-gradient(90deg, var(--burgundy), var(--gold)); border-radius: 999px; transition: width 0.8s ease; }
+    .prog-steps { list-style: none; margin-top: 14px; font-size: 14px; color: var(--muted); }
+    .prog-steps li { padding: 5px 0; transition: color 0.3s; }
+    .prog-steps li.active { color: var(--burgundy); font-weight: 700; }
+    .prog-steps li.done { color: var(--green); font-weight: 600; }
     .demo-banner {
       background: #FFF9EB; border: 1px solid #EBD49A; color: #7C5610;
       border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; display: none;
@@ -109,7 +118,10 @@
 <body>
   <header>
     <a class="logo" href="/">{{BRAND_NAME}}</a>
-    <span style="font-size:13px;color:var(--green);font-weight:700;">Transparent One-Time Checkout · Zero Subscriptions</span>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <a href="/find" style="font-size:13px;font-weight:700;color:var(--burgundy);text-decoration:none;">Find My Songs</a>
+      <span style="font-size:13px;color:var(--green);font-weight:700;">Transparent One-Time Checkout · Zero Subscriptions</span>
+    </div>
   </header>
 
   <main class="wrap">
@@ -117,7 +129,20 @@
     <section class="card center" id="genSection">
       <div class="loader-ring"></div>
       <h1 style="font-size:30px;margin-bottom:8px;">Composing Your 2 Studio Previews...</h1>
-      <p id="genStepText" style="color:var(--muted);font-size:16px;">Weaving your memories into custom lyrics and recording Version A &amp; Version B (~35–60 seconds).</p>
+      <p id="genStepText" style="color:var(--muted);font-size:15px;">Recording two full original vocal arrangements with your real memories (~1.5–2.5 minutes — please keep this tab open).</p>
+      <div class="prog-wrap">
+        <div class="prog-bar-bg"><div class="prog-bar-fill" id="progFill"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;">
+          <span id="progStageLabel">Step 1 of 4 · Custom songwriting</span>
+          <span id="progElapsed">0:00 elapsed</span>
+        </div>
+        <ul class="prog-steps" id="progSteps">
+          <li id="ps1" class="active">● Writing custom lyrics with their name &amp; memories</li>
+          <li id="ps2">○ Recording Version A studio vocal performance</li>
+          <li id="ps3">○ Recording Version B alternate vocal vibe</li>
+          <li id="ps4">○ Mastering both 35-second previews &amp; lyric sheet</li>
+        </ul>
+      </div>
     </section>
 
     <!-- PREVIEW + PAYWALL STATE -->
@@ -156,6 +181,12 @@
         </div>
       </div>
 
+      <!-- PAID VERIFYING BANNER -->
+      <div class="unlock-box" id="verifyingBanner" style="display:none;margin-bottom:18px;text-align:center;">
+        <h2 style="font-size:22px;color:var(--green);">✅ Payment Received — Unlocking Your Studio Master...</h2>
+        <p style="color:var(--muted);margin-top:6px;font-size:14px;">Confirming your Creem receipt right now (usually takes 2–5 seconds). This page will unlock automatically.</p>
+      </div>
+
       <!-- PAID UNLOCKED VIEW -->
       <div class="unlock-box" id="unlockedSection" style="display:none;">
         <h2 style="font-size:28px;color:var(--green);">🎉 Your Full Custom Song Gift Is Unlocked!</h2>
@@ -166,7 +197,10 @@
             <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;">Interactive Digital Gift Reveal Page (Send to Recipient)</div>
             <code id="giftLinkText"></code>
           </div>
-          <a class="dl-btn gold" id="openGiftBtn" href="#" target="_blank" style="padding:10px 16px;">Open Gift Reveal →</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="dl-btn" id="copyGiftBtn" onclick="copyGiftLink()" style="border:none;cursor:pointer;padding:10px 14px;">📋 Copy Link</button>
+            <a class="dl-btn gold" id="openGiftBtn" href="#" target="_blank" style="padding:10px 16px;">Open Gift Reveal →</a>
+          </div>
         </div>
 
         <div class="dl-grid" id="dlGrid"></div>
@@ -220,9 +254,56 @@
 
   <script>
     const orderId = location.pathname.split('/').pop();
+    const urlParams = new URLSearchParams(location.search);
+    const isPaidReturn = urlParams.get('paid') === '1' || Boolean(urlParams.get('checkout_id'));
+    const returnCheckoutId = urlParams.get('checkout_id') || '';
+    let verifyAttempts = 0;
     let selectedVersion = 'a';
     let trackedPaywall = false;
     let currentOrder = null;
+    const genStartedAt = Date.now();
+    let progTimer = null;
+
+    function updateGenProgress() {
+      const sec = Math.floor((Date.now() - genStartedAt) / 1000);
+      const mins = Math.floor(sec / 60);
+      const rem = String(sec % 60).padStart(2, '0');
+      const el = document.getElementById('progElapsed');
+      if (el) el.textContent = `${mins}:${rem} elapsed`;
+      const pct = Math.min(94, Math.max(10, Math.round(10 + (sec / 165) * 84)));
+      const fill = document.getElementById('progFill');
+      if (fill) fill.style.width = pct + '%';
+
+      let stage = 1;
+      let label = 'Step 1 of 4 · Custom songwriting';
+      if (sec >= 15) { stage = 2; label = 'Step 2 of 4 · Recording Version A vocals'; }
+      if (sec >= 65) { stage = 3; label = 'Step 3 of 4 · Recording Version B arrangement'; }
+      if (sec >= 120) { stage = 4; label = 'Step 4 of 4 · Final studio mastering'; }
+      const lbl = document.getElementById('progStageLabel');
+      if (lbl) lbl.textContent = label;
+      const texts = [
+        'Writing custom lyrics with their name & memories',
+        'Recording Version A studio vocal performance',
+        'Recording Version B alternate vocal vibe',
+        'Mastering both 35-second previews & lyric sheet'
+      ];
+      for (let i = 1; i <= 4; i++) {
+        const li = document.getElementById('ps' + i);
+        if (!li) continue;
+        if (i < stage) {
+          li.className = 'done';
+          li.textContent = '✓ ' + texts[i - 1];
+        } else if (i === stage) {
+          li.className = 'active';
+          li.textContent = '● ' + texts[i - 1];
+        } else {
+          li.className = '';
+          li.textContent = '○ ' + texts[i - 1];
+        }
+      }
+    }
+    progTimer = setInterval(updateGenProgress, 1000);
+    updateGenProgress();
 
     function pickVersion(v) {
       selectedVersion = v;
@@ -231,9 +312,36 @@
       document.getElementById('chosenLabel').textContent = v === 'a' ? 'Version A' : 'Version B';
     }
 
+    function copyGiftLink() {
+      const txt = document.getElementById('giftLinkText').textContent;
+      const btn = document.getElementById('copyGiftBtn');
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          btn.textContent = '✓ Copied!';
+          setTimeout(() => { btn.textContent = '📋 Copy Link'; }, 2000);
+        }).catch(() => {});
+      }
+    }
+
+    const elAudioA = document.getElementById('audioA');
+    const elAudioB = document.getElementById('audioB');
+    elAudioA.addEventListener('play', () => { if (!elAudioB.paused) elAudioB.pause(); });
+    elAudioB.addEventListener('play', () => { if (!elAudioA.paused) elAudioA.pause(); });
+
     async function pollOrder() {
-      const res = await fetch('/api/orders/' + orderId);
-      const data = await res.json();
+      const q = (isPaidReturn && (!currentOrder || !currentOrder.is_paid))
+        ? (`?verify=1` + (returnCheckoutId ? `&checkout_id=${encodeURIComponent(returnCheckoutId)}` : ''))
+        : '';
+      let data;
+      try {
+        const res = await fetch('/api/orders/' + orderId + q);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        data = await res.json();
+      } catch (err) {
+        setTimeout(pollOrder, 3000);
+        return;
+      }
       currentOrder = data;
 
       if (data.status === 'generating') {
@@ -241,10 +349,17 @@
         return;
       }
       if (data.status === 'failed') {
-        document.getElementById('genStepText').textContent = 'Generation encountered an issue: ' + (data.error_msg || 'Please try again.');
+        if (progTimer) clearInterval(progTimer);
+        const sec = document.getElementById('genSection');
+        sec.innerHTML = `
+          <h1 style="font-size:28px;margin-bottom:10px;color:var(--burgundy);">Studio Session Hit a Temporary Snag</h1>
+          <p style="color:var(--muted);font-size:15px;max-width:520px;margin:0 auto 20px;">No payment was taken and your attempt was not counted against your daily limit. Tap below to start a fresh free preview session.</p>
+          <a href="/" class="dl-btn" style="display:inline-block;padding:13px 26px;">Try Again Free →</a>
+        `;
         return;
       }
 
+      if (progTimer) clearInterval(progTimer);
       document.getElementById('genSection').style.display = 'none';
       document.getElementById('readySection').style.display = 'block';
       if (data.engine_mode === 'demo') {
@@ -258,12 +373,21 @@
 
       const audioA = document.getElementById('audioA');
       const audioB = document.getElementById('audioB');
-      if (!audioA.src) audioA.src = data.is_paid && data.downloads.mp3_a ? (data.downloads.mp3_a + '?inline=1') : data.preview_a_url;
-      if (!audioB.src) audioB.src = data.is_paid && data.downloads.mp3_b ? (data.downloads.mp3_b + '?inline=1') : data.preview_b_url;
+      const wantModeA = (data.is_paid && data.downloads.mp3_a) ? 'full' : 'preview';
+      const wantModeB = (data.is_paid && data.downloads.mp3_b) ? 'full' : 'preview';
+      if (audioA.dataset.mode !== wantModeA) {
+        audioA.src = wantModeA === 'full' ? (data.downloads.mp3_a + '?inline=1') : data.preview_a_url;
+        audioA.dataset.mode = wantModeA;
+      }
+      if (audioB.dataset.mode !== wantModeB) {
+        audioB.src = wantModeB === 'full' ? (data.downloads.mp3_b + '?inline=1') : data.preview_b_url;
+        audioB.dataset.mode = wantModeB;
+      }
 
       document.getElementById('lyricsVisible').textContent = data.lyrics_visible || '';
 
       if (data.is_paid) {
+        document.getElementById('verifyingBanner').style.display = 'none';
         if (!sessionStorage.getItem('vt_gtm_paid_' + orderId)) {
           sessionStorage.setItem('vt_gtm_paid_' + orderId, '1');
           window.dataLayer = window.dataLayer || [];
@@ -273,6 +397,14 @@
             value: Number(data.price_usd || 29),
             currency: 'USD'
           });
+          if (typeof gtag === 'function') {
+            gtag('event', 'purchase', {
+              send_to: 'AW-18649675969',
+              transaction_id: orderId,
+              value: Number(data.price_usd || 29),
+              currency: 'USD'
+            });
+          }
         }
         document.getElementById('lyricsLockedWrap').style.display = 'none';
         document.getElementById('paywallSection').style.display = 'none';
@@ -286,9 +418,19 @@
         if (data.downloads.mp3_a) dl.innerHTML += `<a class="dl-btn" href="${data.downloads.mp3_a}">⬇ Download Version A MP3</a>`;
         if (data.downloads.mp3_b) dl.innerHTML += `<a class="dl-btn" href="${data.downloads.mp3_b}">⬇ Download Version B MP3</a>`;
         if (data.downloads.poster_pdf) dl.innerHTML += `<a class="dl-btn gold" href="${data.downloads.poster_pdf}">🖼 Download Lyric Poster PDF</a>`;
-        if (data.downloads.video_mp4) dl.innerHTML += `<a class="dl-btn" href="${data.downloads.video_mp4}">🎬 Download 1080p Keepsake MP4</a>`;
+        if (data.downloads.video_mp4) {
+          dl.innerHTML += `<a class="dl-btn" href="${data.downloads.video_mp4}">🎬 Download 1080p Keepsake MP4</a>`;
+        } else if (data.video_pending) {
+          dl.innerHTML += `<span class="dl-btn" style="opacity:0.75;cursor:wait;">🎬 Rendering 1080p MP4 (~10s)...</span>`;
+          setTimeout(pollOrder, 2500);
+        }
       } else {
         document.getElementById('lyricsLocked').textContent = data.lyrics_locked_preview || '';
+        if (isPaidReturn && verifyAttempts < 45) {
+          verifyAttempts++;
+          document.getElementById('verifyingBanner').style.display = 'block';
+          setTimeout(pollOrder, 2000);
+        }
         if (!trackedPaywall) {
           trackedPaywall = true;
           fetch('/api/event', {

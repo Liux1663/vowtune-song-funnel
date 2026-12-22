@@ -105,7 +105,7 @@ def count_recent_ip_orders(ip_hash: str, window_seconds: int = 86400) -> int:
     conn = get_conn()
     try:
         row = conn.execute(
-            "SELECT COUNT(*) AS c FROM orders WHERE ip_hash = ? AND created_at >= ?",
+            "SELECT COUNT(*) AS c FROM orders WHERE ip_hash = ? AND created_at >= ? AND status != 'failed'",
             (ip_hash, cutoff),
         ).fetchone()
         return int(row["c"]) if row else 0
@@ -169,6 +169,21 @@ def get_latest_order_by_email(email: str) -> dict | None:
             (em,),
         ).fetchone()
         return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def list_orders_by_email(email: str, limit: int = 10) -> list[dict]:
+    em = (email or "").strip().lower()
+    if not em:
+        return []
+    conn = get_conn()
+    try:
+        rows = conn.execute(
+            "SELECT id, gift_token, recipient_name, occasion, song_title, status, price_usd, created_at FROM orders WHERE email = ? ORDER BY created_at DESC LIMIT ?",
+            (em, limit),
+        ).fetchall()
+        return [dict(r) for r in rows]
     finally:
         conn.close()
 

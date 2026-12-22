@@ -135,16 +135,19 @@
         `<div style="background:#11141C;border:1px solid var(--border);border-radius:10px;padding:12px;"><div class="kpi-label">${k}</div><div style="font-size:22px;font-weight:800;">${v}</div></div>`
       ).join('');
 
+      function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      }
       document.getElementById('ordersBody').innerHTML = (d.orders || []).map(o => {
         const isPaid = o.status === 'paid_standard' || o.status === 'paid_bundle';
         return `<tr>
-          <td><code>${o.id}</code></td>
-          <td>${o.email}</td>
-          <td>${o.recipient_name} · ${o.occasion}</td>
-          <td><span class="pill ${isPaid ? 'p-paid' : 'p-prev'}">${o.status}</span></td>
-          <td>${o.price_usd ? '$' + o.price_usd : '$0'}</td>
-          <td>${o.utm_source || '-'} ${o.utm_term || ''}</td>
-          <td><a href="/order/${o.id}" target="_blank" style="color:var(--gold);">查看</a>${isPaid ? ` · <a href="/gift/${o.gift_token}" target="_blank" style="color:var(--green);">礼盒页</a>` : ''}</td>
+          <td><code>${esc(o.id)}</code></td>
+          <td>${esc(o.email)}</td>
+          <td>${esc(o.recipient_name)} · ${esc(o.occasion)}</td>
+          <td><span class="pill ${isPaid ? 'p-paid' : 'p-prev'}">${esc(o.status)}</span></td>
+          <td>${o.price_usd ? '$' + Number(o.price_usd) : '$0'}</td>
+          <td>${esc(o.utm_source || '-')} ${esc(o.utm_term || '')}</td>
+          <td><a href="/order/${encodeURIComponent(o.id)}" target="_blank" style="color:var(--gold);">查看</a>${isPaid ? ` · <a href="/gift/${encodeURIComponent(o.gift_token)}" target="_blank" style="color:var(--green);">礼盒页</a>` : ''}</td>
         </tr>`;
       }).join('');
     }

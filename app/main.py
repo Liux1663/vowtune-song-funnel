@@ -3,11 +3,13 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 from pathlib import Path
 from urllib.parse import urlencode
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
@@ -26,6 +28,7 @@ from app.db import (
     get_order,
     get_order_by_gift_token,
     init_db,
+    list_orders_by_email,
     log_event,
     update_order,
 )
@@ -45,6 +48,9 @@ def _cfg(key: str, default: str = "") -> str:
 
 
 def _client_ip(request: Request) -> str:
+    cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+    if cf_ip:
+        return cf_ip
     fwd = request.headers.get("x-forwarded-for", "")
     if fwd:
         return fwd.split(",")[0].strip()
@@ -164,19 +170,18 @@ async def _run_song_pipeline(order_id: str) -> None:
         update_order(order_id, status="failed", error_msg=str(exc)[:300])
 
 
-def _finalize_paid_order(order_id: str, tier: str, selected_version: str, creem_checkout_id: str = "") -> dict:
+def _build_bundle_video_bg(order_id: str, ver: str) -> None:
     order = get_order(order_id)
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
-
-    tier_clean = "bundle" if tier == "bundle" else "standard"
-    price = 41.0 if tier_clean == "bundle" else 29.0
-    status = "paid_bundle" if tier_clean == "bundle" else "paid_standard"
-    ver = "b" if selected_version == "b" else "a"
-
-    video_path = order.get("video_mp4_path") or ""
-    if tier_clean == "bundle" and not video_path:
-        src_audio = Path(order["full_a_path"] if ver == "a" else order["full_b_path"])
+    if not order or order.get("video_mp4_path"):
+        return
+    audio_field = "full_a_path" if ver == "a" else "full_b_path"
+    audio_str = order.get(audio_field) or order.get("full_a_path") or ""
+    if not audio_str:
+        return
+    src_audio = Path(audio_str)
+    if not src_audio.exists():
+        return
+    try:
         vid = build_gift_video_mp4(
             order_id=order_id,
             song_title=order["song_title"] or f"For {order['recipient_name']}",
@@ -186,8 +191,40 @@ def _finalize_paid_order(order_id: str, tier: str, selected_version: str, creem_
             full_audio_path=src_audio,
         )
         if vid:
-            video_path = str(vid)
+            update_order(order_id, video_mp4_path=str(vid))
+    except Exception as exc:
+        print(f"[video_bg] failed for {order_id}: {exc}")
 
+
+def _finalize_paid_order(
+    order_id: str,
+    tier: str,
+    selected_version: str,
+    creem_checkout_id: str = "",
+    bg: BackgroundTasks | None = None,
+) -> dict:
+    order = get_order(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    tier_clean = "bundle" if tier == "bundle" else "standard"
+    price = 41.0 if tier_clean == "bundle" else 29.0
+    status = "paid_bundle" if tier_clean == "bundle" else "paid_standard"
+    ver = "b" if selected_version == "b" else "a"
+
+    already_same_or_higher = (
+        order["status"] == "paid_bundle"
+        or (order["status"] == "paid_standard" and tier_clean == "standard")
+    )
+    if already_same_or_higher:
+        if tier_clean == "bundle" and not order.get("video_mp4_path"):
+            if bg is not None:
+                bg.add_task(_build_bundle_video_bg, order_id, order.get("selected_version") or ver)
+            else:
+                _build_bundle_video_bg(order_id, order.get("selected_version") or ver)
+        return get_order(order_id) or order
+
+    # Mark paid IMMEDIATELY (<10ms) so webhook responds 200 OK fast & buyer unlocks MP3/PDF right away
     update_order(
         order_id,
         status=status,
@@ -195,7 +232,6 @@ def _finalize_paid_order(order_id: str, tier: str, selected_version: str, creem_
         selected_version=ver,
         price_usd=price,
         creem_checkout_id=creem_checkout_id or order.get("creem_checkout_id", ""),
-        video_mp4_path=video_path,
         paid_at=time.time(),
     )
     updated = get_order(order_id)
@@ -207,15 +243,62 @@ def _finalize_paid_order(order_id: str, tier: str, selected_version: str, creem_
         utm_campaign=updated["utm_campaign"],
         utm_term=updated["utm_term"],
     )
+
+    if tier_clean == "bundle" and not updated.get("video_mp4_path"):
+        if bg is not None:
+            bg.add_task(_build_bundle_video_bg, order_id, ver)
+        else:
+            _build_bundle_video_bg(order_id, ver)
+            updated = get_order(order_id)
     return updated
+
+
+async def _verify_creem_checkout_if_needed(order: dict, query_checkout_id: str, bg: BackgroundTasks) -> dict:
+    if order["status"] in ("paid_standard", "paid_bundle"):
+        return order
+    api_key = _cfg("CREEM_API_KEY")
+    cid = (query_checkout_id or order.get("creem_checkout_id") or "").strip()
+    if not api_key or not cid or not cid.startswith("ch_"):
+        return order
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.get(
+                "https://api.creem.io/v1/checkouts",
+                params={"checkout_id": cid},
+                headers={"x-api-key": api_key},
+            )
+            if resp.status_code != 200:
+                return order
+            ch = resp.json()
+            ch_status = str(ch.get("status") or "").lower()
+            if ch_status not in ("completed", "paid", "succeeded"):
+                return order
+            meta = ch.get("metadata") or {}
+            ref = str(ch.get("request_id") or meta.get("reference_id") or "")
+            parts = ref.split(":")
+            prod = ch.get("product")
+            prod_id = prod.get("id") if isinstance(prod, dict) else str(prod or "")
+            is_bundle = (prod_id == "prod_6uOnR5nGLM9xAvifNvJC8M") or (meta.get("tier") == "bundle") or (len(parts) > 1 and parts[1] == "bundle")
+            tier = "bundle" if is_bundle else (order.get("tier") or "standard")
+            ver = meta.get("selected_version") or (parts[2] if len(parts) > 2 else order.get("selected_version") or "a")
+            updated = _finalize_paid_order(order["id"], tier, ver, creem_checkout_id=cid, bg=bg)
+            await send_meta_capi_purchase(updated)
+            return updated
+    except Exception as exc:
+        print(f"[creem_verify] error checking {cid}: {exc}")
+        return order
 
 
 def _render_html(filename: str) -> HTMLResponse:
     html = (STATIC_DIR / filename).read_text(encoding="utf-8")
+    brand = _cfg("BRAND_NAME", "VowTune")
+    legal_name = _cfg("MERCHANT_LEGAL_NAME", "VowTune Digital Content Studio")
+    footer_entity = legal_name if brand.lower() in legal_name.lower() else f"{legal_name} ({brand})"
     replacements = {
-        "{{BRAND_NAME}}": _cfg("BRAND_NAME", "VowTune"),
+        "{{BRAND_NAME}}": brand,
         "{{SUPPORT_EMAIL}}": _cfg("SUPPORT_EMAIL", "support@vowtune.com"),
-        "{{MERCHANT_LEGAL_NAME}}": _cfg("MERCHANT_LEGAL_NAME", "VowTune Digital Content Studio"),
+        "{{MERCHANT_LEGAL_NAME}}": legal_name,
+        "{{FOOTER_ENTITY}}": footer_entity,
         "{{GOOGLE_ADS_ID}}": _cfg("GOOGLE_ADS_ID", ""),
         "{{GOOGLE_ADS_PURCHASE_LABEL}}": _cfg("GOOGLE_ADS_PURCHASE_LABEL", ""),
         "{{META_PIXEL_ID}}": _cfg("META_PIXEL_ID", ""),
@@ -249,6 +332,11 @@ def page_admin():
     return _render_html("admin.html")
 
 
+@app.get("/find", response_class=HTMLResponse)
+def page_find():
+    return _render_html("find.html")
+
+
 @app.get("/terms", response_class=HTMLResponse)
 @app.get("/privacy", response_class=HTMLResponse)
 @app.get("/refund", response_class=HTMLResponse)
@@ -266,6 +354,7 @@ def health():
         "fal_configured": bool(_cfg("FAL_KEY")),
         "llm_configured": bool(_cfg("GEMINI_API_KEY") or _cfg("LLM_API_KEY")),
         "creem_configured": bool(_cfg("CREEM_CHECKOUT_29_URL") and _cfg("CREEM_CHECKOUT_41_URL")),
+        "creem_api_configured": bool(_cfg("CREEM_API_KEY")),
     }
 
 
@@ -298,13 +387,17 @@ def api_log_event(req: EventRequest):
 
 @app.post("/api/orders")
 async def api_create_order(req: CreateOrderRequest, request: Request, bg: BackgroundTasks):
+    clean_email = req.email.strip().lower()
+    if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$", clean_email):
+        raise HTTPException(status_code=422, detail="Please enter a valid email address (e.g. name@example.com).")
+
     ip = _client_ip(request)
     iph = _ip_hash(ip)
-    max_free = int(_cfg("MAX_FREE_PER_IP_24H", "3") or "3")
+    max_free = int(_cfg("MAX_FREE_PER_IP_24H", "5") or "5")
     if ip not in ("127.0.0.1", "::1") and count_recent_ip_orders(iph) >= max_free:
         raise HTTPException(
             status_code=429,
-            detail="You have reached the free preview limit for today. Please check your email for your existing previews or contact support.",
+            detail="You have reached the free preview limit for today. Use 'Find My Song' to access your existing previews or contact support.",
         )
 
     vibe_a = req.vibe_a if req.vibe_a in VIBE_PROMPTS else "acoustic_folk"
@@ -356,14 +449,49 @@ async def api_create_order(req: CreateOrderRequest, request: Request, bg: Backgr
     return {"order_id": order_id, "redirect_url": f"/order/{order_id}"}
 
 
+class LookupRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=160)
+
+
+@app.post("/api/orders/lookup")
+def api_lookup_orders(req: LookupRequest):
+    rows = list_orders_by_email(req.email)
+    out = []
+    for r in rows:
+        is_paid = r["status"] in ("paid_standard", "paid_bundle")
+        out.append(
+            {
+                "id": r["id"],
+                "recipient_name": r["recipient_name"],
+                "occasion": r["occasion"],
+                "song_title": r["song_title"] or f"For {r['recipient_name']}",
+                "status": r["status"],
+                "is_paid": is_paid,
+                "order_url": f"/order/{r['id']}",
+                "gift_url": f"/gift/{r['gift_token']}" if is_paid else "",
+            }
+        )
+    return {"orders": out}
+
+
 @app.get("/api/orders/{order_id}")
-def api_get_order(order_id: str):
+async def api_get_order(
+    order_id: str,
+    bg: BackgroundTasks,
+    verify: int = Query(default=0),
+    checkout_id: str = Query(default=""),
+):
     order = get_order(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
+    if verify or checkout_id:
+        order = await _verify_creem_checkout_if_needed(order, checkout_id, bg)
+
     is_paid = order["status"] in ("paid_standard", "paid_bundle")
     is_bundle = order["status"] == "paid_bundle"
+    if is_bundle and not order.get("video_mp4_path"):
+        bg.add_task(_build_bundle_video_bg, order_id, order.get("selected_version") or "a")
     visible_lyrics, locked_lyrics = get_preview_lyrics(order["lyrics_text"] or "")
 
     return {
@@ -389,13 +517,14 @@ def api_get_order(order_id: str):
         "preview_a_url": f"/api/preview/{order_id}/a" if order["preview_a_path"] else "",
         "preview_b_url": f"/api/preview/{order_id}/b" if order["preview_b_path"] else "",
         "gift_url": f"/gift/{order['gift_token']}" if is_paid else "",
+        "video_pending": bool(is_bundle and not order.get("video_mp4_path")),
         "downloads": {
             "mp3_a": f"/api/download/{order_id}/mp3_a" if (is_paid and (is_bundle or order["selected_version"] == "a")) else "",
             "mp3_b": f"/api/download/{order_id}/mp3_b" if (is_paid and (is_bundle or order["selected_version"] == "b")) else "",
             "poster_pdf": f"/api/download/{order_id}/poster_pdf" if is_paid else "",
             "video_mp4": f"/api/download/{order_id}/video_mp4" if (is_bundle and order["video_mp4_path"]) else "",
         },
-        "creem_live": bool(_cfg("CREEM_CHECKOUT_29_URL") and _cfg("CREEM_CHECKOUT_41_URL")),
+        "creem_live": bool(_cfg("CREEM_API_KEY") or (_cfg("CREEM_CHECKOUT_29_URL") and _cfg("CREEM_CHECKOUT_41_URL"))),
         "allow_local_test_unlock": _cfg("ALLOW_LOCAL_TEST_UNLOCK", "1") == "1",
         "error_msg": order["error_msg"],
     }
@@ -452,7 +581,7 @@ def api_download_asset(order_id: str, asset: str, inline: int = Query(default=0)
         raise HTTPException(status_code=402, detail="Payment required to unlock full assets")
 
     is_bundle = order["status"] == "paid_bundle"
-    safe_name = "".join(c for c in (order["recipient_name"] or "song") if c.isalnum() or c in ("-", "_")) or "song"
+    safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", (order["recipient_name"] or "song")).strip("_")[:32] or "song"
 
     if asset == "mp3_a":
         if not is_bundle and order["selected_version"] != "a":
@@ -483,7 +612,7 @@ def api_download_asset(order_id: str, asset: str, inline: int = Query(default=0)
 
 
 @app.post("/api/checkout/{order_id}")
-async def api_start_checkout(order_id: str, req: CheckoutRequest, request: Request):
+async def api_start_checkout(order_id: str, req: CheckoutRequest, request: Request, bg: BackgroundTasks):
     order = get_order(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
@@ -499,19 +628,65 @@ async def api_start_checkout(order_id: str, req: CheckoutRequest, request: Reque
     )
 
     base_checkout = _cfg("CREEM_CHECKOUT_41_URL") if req.tier == "bundle" else _cfg("CREEM_CHECKOUT_29_URL")
+    app_base = _cfg("APP_BASE_URL", str(request.base_url).rstrip("/")).rstrip("/")
+    success_url = f"{app_base}/order/{order_id}?paid=1"
+    ref_id = f"{order_id}:{req.tier}:{req.selected_version}"
+
+    # Priority 1: Official Creem Live Checkout Session API (guarantees dynamic success_url + metadata + instant verify!)
+    creem_api_key = _cfg("CREEM_API_KEY")
+    prod_id = _cfg("CREEM_PRODUCT_41_ID") if req.tier == "bundle" else _cfg("CREEM_PRODUCT_29_ID")
+    if not prod_id and base_checkout:
+        m = re.search(r"(prod_[A-Za-z0-9]+)", base_checkout)
+        if m:
+            prod_id = m.group(1)
+
+    if creem_api_key and prod_id:
+        try:
+            async with httpx.AsyncClient(timeout=18.0) as client:
+                resp = await client.post(
+                    "https://api.creem.io/v1/checkouts",
+                    headers={"x-api-key": creem_api_key, "Content-Type": "application/json"},
+                    json={
+                        "product_id": prod_id,
+                        "request_id": ref_id,
+                        "success_url": success_url,
+                        "customer": {"email": order["email"]},
+                        "metadata": {
+                            "order_id": order_id,
+                            "reference_id": ref_id,
+                            "tier": req.tier,
+                            "selected_version": req.selected_version,
+                        },
+                    },
+                )
+                if resp.status_code in (200, 201):
+                    ch = resp.json()
+                    ch_url = ch.get("checkout_url")
+                    ch_id = ch.get("id") or ""
+                    if ch_url:
+                        if ch_id:
+                            update_order(order_id, creem_checkout_id=ch_id)
+                        return {"mode": "creem_api", "checkout_url": ch_url, "checkout_id": ch_id}
+                print(f"[creem_api] checkout create returned {resp.status_code}: {resp.text[:250]}")
+        except Exception as exc:
+            print(f"[creem_api] checkout create failed, falling back to static link: {exc}")
+
+    # Priority 2: Static Creem Payment Link fallback (with metadata[] query format)
     if base_checkout:
         sep = "&" if "?" in base_checkout else "?"
         params = urlencode(
             {
-                "reference_id": f"{order_id}:{req.tier}:{req.selected_version}",
+                "metadata[reference_id]": ref_id,
+                "metadata[order_id]": order_id,
+                "reference_id": ref_id,
                 "customer_email": order["email"],
-                "success_url": f"{_cfg('APP_BASE_URL', str(request.base_url).rstrip('/'))}/order/{order_id}?paid=1",
+                "success_url": success_url,
             }
         )
         return {"mode": "creem", "checkout_url": f"{base_checkout}{sep}{params}"}
 
     if _cfg("ALLOW_LOCAL_TEST_UNLOCK", "1") == "1":
-        updated = _finalize_paid_order(order_id, req.tier, req.selected_version, creem_checkout_id="local_demo_paid")
+        updated = _finalize_paid_order(order_id, req.tier, req.selected_version, creem_checkout_id="local_demo_paid", bg=bg)
         await send_meta_capi_purchase(updated, _client_ip(request), request.headers.get("user-agent", ""))
         return {"mode": "local_demo", "unlocked": True, "gift_url": f"/gift/{updated['gift_token']}"}
 
@@ -519,7 +694,11 @@ async def api_start_checkout(order_id: str, req: CheckoutRequest, request: Reque
 
 
 @app.post("/api/webhooks/creem")
-async def api_creem_webhook(request: Request, creem_signature: str = Header(default="", alias="creem-signature")):
+async def api_creem_webhook(
+    request: Request,
+    bg: BackgroundTasks,
+    creem_signature: str = Header(default="", alias="creem-signature"),
+):
     raw = await request.body()
     secret = _cfg("CREEM_WEBHOOK_SECRET")
     if secret:
@@ -534,16 +713,17 @@ async def api_creem_webhook(request: Request, creem_signature: str = Header(defa
 
     obj = payload.get("object") or payload.get("data") or payload
     meta = obj.get("metadata") or {}
-    ref = str(obj.get("reference_id") or meta.get("reference_id") or obj.get("request_id") or "")
+    ref = str(obj.get("request_id") or meta.get("reference_id") or obj.get("reference_id") or "")
     parts = ref.split(":")
-    order_id = parts[0] if parts else ""
+    order_id = str(meta.get("order_id") or (parts[0] if parts else "") or "")
 
     prod = obj.get("product") or {}
-    prod_id = str(prod.get("id") or obj.get("product_id") or "")
-    amount_cents = float((obj.get("order") or {}).get("amount") or obj.get("amount") or prod.get("price") or 0)
+    prod_id = str(prod.get("id") if isinstance(prod, dict) else (prod or obj.get("product_id") or ""))
+    ord_obj = obj.get("order") or {}
+    amount_cents = float(ord_obj.get("total_amount") or ord_obj.get("amount") or obj.get("amount") or (prod.get("price") if isinstance(prod, dict) else 0) or 0)
     is_bundle_prod = (prod_id == "prod_6uOnR5nGLM9xAvifNvJC8M") or (amount_cents >= 3500)
-    tier = parts[1] if len(parts) > 1 else ("bundle" if is_bundle_prod else "standard")
-    version = parts[2] if len(parts) > 2 else "a"
+    tier = str(meta.get("tier") or (parts[1] if len(parts) > 1 else ("bundle" if is_bundle_prod else "standard")))
+    version = str(meta.get("selected_version") or (parts[2] if len(parts) > 2 else "a"))
 
     matched_order = get_order(order_id) if order_id else None
     if not matched_order:
@@ -557,7 +737,7 @@ async def api_creem_webhook(request: Request, creem_signature: str = Header(defa
     if not matched_order:
         return JSONResponse({"ok": False, "detail": "Unmatched order"}, status_code=200)
 
-    updated = _finalize_paid_order(order_id, tier, version, creem_checkout_id=str(obj.get("id") or ""))
+    updated = _finalize_paid_order(order_id, tier, version, creem_checkout_id=str(obj.get("id") or ""), bg=bg)
     await send_meta_capi_purchase(updated)
     return {"ok": True, "order_id": order_id, "status": updated["status"]}
 

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find My Custom Song — {{BRAND_NAME}}</title>
+  <!-- Google Ads Tag (AW-18649675969) + GTM (GTM-PDCFNL66) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18649675969"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-18649675969');
+  </script>
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PDCFNL66');</script>
+  <style>
+    :root { --cream:#FAF6EF; --paper:#FFF; --burgundy:#6F1D2C; --gold:#C49A48; --ink:#221917; --muted:#6C5D57; --border:#E8DDD0; --green:#1F6E4A; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--cream); color:var(--ink); line-height:1.6; }
+    header { max-width:760px; margin:0 auto; padding:20px; display:flex; justify-content:space-between; align-items:center; }
+    .logo { font-family:Georgia,serif; font-size:22px; font-weight:700; color:var(--burgundy); text-decoration:none; }
+    .wrap { max-width:760px; margin:0 auto; padding:12px 20px 60px; }
+    .card { background:var(--paper); border:1px solid var(--border); border-radius:20px; padding:28px 24px; box-shadow:0 14px 36px rgba(76,18,29,0.07); }
+    h1 { font-family:Georgia,serif; font-size:30px; margin-bottom:6px; }
+    .row { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+    input[type="email"] { flex:1; min-width:220px; border:1.5px solid var(--border); border-radius:12px; padding:13px 14px; font-size:15px; }
+    button { border:none; border-radius:12px; padding:13px 22px; background:linear-gradient(135deg,var(--burgundy),#8F2539); color:#FFF; font-size:15px; font-weight:700; cursor:pointer; }
+    .list { margin-top:22px; display:grid; gap:12px; }
+    .item { border:1px solid var(--border); border-radius:14px; padding:16px; background:#FFFDF9; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .pill { display:inline-block; font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; text-transform:uppercase; }
+    .p-paid { background:#E8F5EE; color:var(--green); }
+    .p-prev { background:#F7EEDB; color:var(--burgundy); }
+    .link-btn { text-decoration:none; background:var(--burgundy); color:#FFF; padding:9px 14px; border-radius:10px; font-size:13px; font-weight:700; }
+    .link-btn.gold { background:var(--gold); color:#241504; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">{{BRAND_NAME}}</a>
+    <a href="/" style="font-size:14px;color:var(--burgundy);text-decoration:none;font-weight:600;">← Create a New Song</a>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <h1>Find Your Custom Song</h1>
+      <p style="color:var(--muted);font-size:15px;">Closed your tab or switching devices? Enter the email address you used to recover your free previews, full MP3 downloads, or Gift Reveal link.</p>
+      <div class="row">
+        <input type="email" id="emailInput" placeholder="you@example.com" />
+        <button id="findBtn" onclick="findOrders()">Find My Songs</button>
+      </div>
+      <div id="statusMsg" style="margin-top:14px;font-size:14px;color:var(--muted);"></div>
+      <div class="list" id="results"></div>
+      <p style="margin-top:20px;font-size:13px;color:var(--muted);">Need help with a paid receipt? Email <a href="mailto:{{SUPPORT_EMAIL}}" style="color:var(--burgundy);">{{SUPPORT_EMAIL}}</a> and we'll respond within 24 hours.</p>
+    </div>
+  </main>
+  <script>
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+    async function findOrders() {
+      const email = document.getElementById('emailInput').value.trim();
+      const msg = document.getElementById('statusMsg');
+      const list = document.getElementById('results');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; return; }
+      msg.textContent = 'Searching your songs...';
+      list.innerHTML = '';
+      try {
+        const res = await fetch('/api/orders/lookup', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        const rows = data.orders || [];
+        if (!rows.length) {
+          msg.textContent = 'No songs found for that email yet. Double-check spelling or contact support with your Creem receipt.';
+          return;
+        }
+        msg.textContent = `Found ${rows.length} custom song(s):`;
+        list.innerHTML = rows.map(r => `
+          <div class="item">
+            <div>
+              <span class="pill ${r.is_paid ? 'p-paid' : 'p-prev'}">${r.is_paid ? 'Unlocked' : 'Preview Ready'}</span>
+              <div style="font-weight:700;font-size:16px;margin-top:4px;">${esc(r.song_title)}</div>
+              <div style="font-size:13px;color:var(--muted);">For ${esc(r.recipient_name)} · ${esc(r.occasion)} · Order <code>${esc(r.id)}</code></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="link-btn" href="${esc(r.order_url)}">${r.is_paid ? 'Open Downloads →' : 'Hear Previews →'}</a>
+              ${r.gift_url ? `<a class="link-btn gold" href="${esc(r.gift_url)}">Gift Reveal →</a>` : ''}
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        msg.textContent = 'Lookup failed. Please try again.';
+      }
+    }
+    document.getElementById('emailInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); findOrders(); }
+    });
+  </script>
+</body>
+</html>

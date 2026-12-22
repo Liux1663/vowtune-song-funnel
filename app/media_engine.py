@@ -2,10 +2,12 @@ import asyncio
 import base64
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
 import textwrap
+import unicodedata
 import wave
 from pathlib import Path
 
@@ -245,19 +247,33 @@ async def _generate_via_fal_minimax(full_path: Path, style_prompt: str, lyrics_t
     else:
         payload = {"prompt": style_prompt[:290], "lyrics_prompt": lyrics_text[:2900]}
 
-    async with httpx.AsyncClient(timeout=210.0) as client:
-        resp = await client.post(f"https://fal.run/{endpoint}", headers=headers, json=payload)
-        if resp.status_code >= 400:
-            raise RuntimeError(f"fal.run {resp.status_code}: {resp.text[:300]}")
-        res_json = resp.json()
-        audio_url = _extract_audio_url(res_json)
-        if not audio_url:
-            raise RuntimeError(f"fal.run missing audio url: {str(res_json)[:260]}")
+    last_err = None
+    for attempt in range(2):
+        try:
+            async with httpx.AsyncClient(timeout=210.0) as client:
+                resp = await client.post(f"https://fal.run/{endpoint}", headers=headers, json=payload)
+                if resp.status_code >= 500 or resp.status_code == 429:
+                    raise RuntimeError(f"fal.run transient {resp.status_code}: {resp.text[:250]}")
+                if resp.status_code >= 400:
+                    raise ValueError(f"fal.run {resp.status_code}: {resp.text[:300]}")
+                res_json = resp.json()
+                audio_url = _extract_audio_url(res_json)
+                if not audio_url:
+                    raise RuntimeError(f"fal.run missing audio url: {str(res_json)[:260]}")
 
-        audio_resp = await client.get(audio_url, timeout=90.0)
-        audio_resp.raise_for_status()
-        full_path.write_bytes(audio_resp.content)
-    return "fal_minimax"
+                audio_resp = await client.get(audio_url, timeout=90.0)
+                audio_resp.raise_for_status()
+                full_path.parent.mkdir(parents=True, exist_ok=True)
+                full_path.write_bytes(audio_resp.content)
+            return "fal_minimax"
+        except ValueError:
+            raise
+        except Exception as exc:
+            last_err = exc
+            print(f"[media_engine] fal.run attempt {attempt + 1} failed: {exc}")
+            if attempt == 0:
+                await asyncio.sleep(2.0)
+    raise RuntimeError(str(last_err or "fal.run failed"))
 
 
 async def generate_music_track(
@@ -289,6 +305,33 @@ async def generate_music_track(
     return actual_full, actual_prev, "demo"
 
 
+def _sanitize_print_text(text: str) -> str:
+    """Strip emoji / non-BMP glyphs that serif TTF fonts render as tofu boxes, preserving accented Latin & punctuation."""
+    cleaned = []
+    for ch in (text or ""):
+        cp = ord(ch)
+        if cp > 0xFFFF:
+            continue
+        if 0x2600 <= cp <= 0x27BF or cp in (0xFE0E, 0xFE0F, 0x200D):
+            continue
+        cat = unicodedata.category(ch)
+        if cat in ("So", "Cs", "Co", "Cn"):
+            continue
+        cleaned.append(ch)
+    return re.sub(r"\s+", " ", "".join(cleaned)).strip()
+
+
+def _fit_font(draw: ImageDraw.ImageDraw, text: str, max_width: int, start_size: int, min_size: int = 20, bold: bool = False):
+    size = start_size
+    while size >= min_size:
+        f = _load_font(size, bold=bold)
+        bbox = draw.textbbox((0, 0), text, font=f)
+        if (bbox[2] - bbox[0]) <= max_width:
+            return f
+        size -= 2
+    return _load_font(min_size, bold=bold)
+
+
 def build_lyric_poster_pdf(
     order_id: str,
     song_title: str,
@@ -315,10 +358,8 @@ def build_lyric_poster_pdf(
         draw.ellipse([cx - 8, cy - 8, cx + 8, cy + 8], fill=gold)
 
     f_kicker = _load_font(26, bold=True)
-    f_title = _load_font(62, bold=True)
-    f_sub = _load_font(30, bold=False)
     f_tag = _load_font(22, bold=True)
-    f_lyric = _load_font(26, bold=False)
+    f_lyric = _load_font(25, bold=False)
     f_footer = _load_font(22, bold=False)
 
     def center_text(y: int, txt: str, font, color) -> int:
@@ -327,36 +368,52 @@ def build_lyric_poster_pdf(
         draw.text(((w - tw) // 2, y), txt, font=font, fill=color)
         return y + th
 
-    y = 140
-    y = center_text(y, "VOWTUNE  •  CUSTOM EDITION LYRIC SHEET", f_kicker, gold) + 26
-    y = center_text(y, song_title[:46], f_title, burgundy) + 18
-    dedication = f"Written exclusively for {recipient_name}" + (f"  •  From {sender_name}" if sender_name else "")
-    y = center_text(y, dedication[:75], f_sub, muted) + 28
-    draw.line([(360, y), (w - 360, y)], fill=gold, width=2)
-    y += 42
+    safe_title = _sanitize_print_text(song_title) or "Your Custom Song"
+    safe_recipient = _sanitize_print_text(recipient_name) or "My Love"
+    safe_sender = _sanitize_print_text(sender_name)
+    safe_occasion = _sanitize_print_text(occasion) or "CUSTOM EDITION"
 
-    max_y = h - 200
+    inner_max_w = w - 260
+    y = 136
+    y = center_text(y, "VOWTUNE  •  CUSTOM EDITION LYRIC SHEET", f_kicker, gold) + 24
+
+    title_lines = textwrap.wrap(safe_title[:80], width=36) or [safe_title[:36]]
+    f_title = _fit_font(draw, max(title_lines, key=len), inner_max_w, start_size=58, min_size=34, bold=True)
+    for tln in title_lines[:2]:
+        y = center_text(y, tln, f_title, burgundy) + 10
+    y += 10
+
+    dedication = f"Written exclusively for {safe_recipient}" + (f"  •  From {safe_sender}" if safe_sender else "")
+    f_sub = _fit_font(draw, dedication, inner_max_w, start_size=28, min_size=18, bold=False)
+    y = center_text(y, dedication, f_sub, muted) + 24
+    draw.line([(360, y), (w - 360, y)], fill=gold, width=2)
+    y += 38
+
+    max_y = h - 205
     for raw_line in lyrics_text.splitlines():
         if y >= max_y:
             break
-        line = raw_line.strip()
+        line = _sanitize_print_text(raw_line)
         if not line:
-            y += 18
+            y += 16
             continue
         if line.startswith("[") and line.endswith("]"):
-            y += 10
-            y = center_text(y, line.strip("[]").upper(), f_tag, gold) + 10
+            y += 8
+            y = center_text(y, line.strip("[]").upper(), f_tag, gold) + 8
         else:
-            for wrapped in textwrap.wrap(line, width=62):
+            for wrapped in textwrap.wrap(line, width=60):
                 if y >= max_y:
                     break
-                y = center_text(y, wrapped, f_lyric, ink) + 10
+                y = center_text(y, wrapped, f_lyric, ink) + 9
 
     draw.line([(460, h - 165), (w - 460, h - 165)], fill=gold, width=2)
-    center_text(h - 140, f"{occasion.upper()}  •  ORIGINAL STUDIO MASTER", f_footer, muted)
+    footer_txt = f"{safe_occasion.upper()}  •  ORIGINAL STUDIO MASTER"
+    f_foot_fit = _fit_font(draw, footer_txt, inner_max_w, start_size=22, min_size=16, bold=False)
+    center_text(h - 140, footer_txt, f_foot_fit, muted)
 
     png_path = DATA_DIR / "posters" / f"{order_id}_poster.png"
     pdf_path = DATA_DIR / "posters" / f"{order_id}_poster.pdf"
+    png_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(png_path, "PNG", optimize=True)
     img.save(pdf_path, "PDF", resolution=300.0)
     return pdf_path, png_path
@@ -389,8 +446,6 @@ def build_gift_video_mp4(
         draw.ellipse([cx - gr, cy - gr, cx + gr, cy + gr], outline=(72, 49, 58), width=2)
 
     f_kicker = _load_font(30, bold=True)
-    f_title = _load_font(58, bold=True)
-    f_sub = _load_font(36, bold=False)
     f_small = _load_font(28, bold=False)
 
     def center_text(y: int, txt: str, font, color) -> int:
@@ -399,20 +454,34 @@ def build_gift_video_mp4(
         draw.text(((w - tw) // 2, y), txt, font=font, fill=color)
         return y + th
 
-    center_text(210, "A CUSTOM SONG WRITTEN JUST FOR YOU", f_kicker, (218, 179, 98))
-    center_text(285, f"For {recipient_name}", f_title, (252, 245, 235))
+    safe_title = _sanitize_print_text(song_title) or "Your Custom Song"
+    safe_recipient = _sanitize_print_text(recipient_name) or "You"
+    safe_sender = _sanitize_print_text(sender_name)
+    safe_occasion = _sanitize_print_text(occasion) or "KEEPSAKE EDITION"
+    inner_max_w = w - 200
+
+    center_text(205, "A CUSTOM SONG WRITTEN JUST FOR YOU", f_kicker, (218, 179, 98))
+    rec_heading = f"For {safe_recipient}"
+    f_rec = _fit_font(draw, rec_heading, inner_max_w, start_size=56, min_size=28, bold=True)
+    center_text(285, rec_heading, f_rec, (252, 245, 235))
 
     y = 1130
-    for ln in textwrap.wrap(song_title, width=26):
+    title_lines = textwrap.wrap(safe_title[:80], width=26) or [safe_title[:26]]
+    f_title = _fit_font(draw, max(title_lines, key=len), inner_max_w, start_size=54, min_size=30, bold=True)
+    for ln in title_lines[:3]:
         y = center_text(y, ln, f_title, (248, 226, 172)) + 12
-    y += 28
-    if sender_name:
-        y = center_text(y, f"With love, from {sender_name}", f_sub, (236, 222, 212)) + 20
-    center_text(y + 16, occasion.upper(), f_small, (196, 154, 72))
+    y += 24
+    if safe_sender:
+        from_txt = f"With love, from {safe_sender}"
+        f_sub = _fit_font(draw, from_txt, inner_max_w, start_size=34, min_size=22, bold=False)
+        y = center_text(y, from_txt, f_sub, (236, 222, 212)) + 20
+    f_occ = _fit_font(draw, safe_occasion.upper(), inner_max_w, start_size=28, min_size=18, bold=False)
+    center_text(y + 14, safe_occasion.upper(), f_occ, (196, 154, 72))
     center_text(h - 170, "VOWTUNE  •  STUDIO KEEPSAKE EDITION", f_small, (165, 142, 130))
 
     cover_path = DATA_DIR / "videos" / f"{order_id}_frame.png"
     mp4_path = DATA_DIR / "videos" / f"{order_id}_keepsake.mp4"
+    cover_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(cover_path, "PNG")
 
     cmd = [
@@ -420,20 +489,30 @@ def build_gift_video_mp4(
         "-y",
         "-loop",
         "1",
+        "-framerate",
+        "1",
         "-i",
         str(cover_path),
         "-i",
         str(full_audio_path),
         "-c:v",
         "libx264",
+        "-preset",
+        "ultrafast",
         "-tune",
         "stillimage",
+        "-threads",
+        "1",
+        "-r",
+        "1",
         "-c:a",
         "aac",
         "-b:a",
         "192k",
         "-pix_fmt",
         "yuv420p",
+        "-movflags",
+        "+faststart",
         "-shortest",
         str(mp4_path),
     ]

@@ -1,3 +1,4 @@
+import asyncio
 import os
 import re
 import httpx
@@ -145,32 +146,36 @@ async def compose_personalized_lyrics(
         "Weave the recipient's exact first name into the Chorus, and include every specific memory naturally."
     )
 
-    # Priority 1: Google Gemini API (same GEMINI_API_KEY used for Lyria music!)
+    # Priority 1: Google Gemini API (free tier text lyrics)
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if gemini_key:
         gemini_model = os.getenv("GEMINI_LYRICS_MODEL", "gemini-3.5-flash-lite").strip()
         if gemini_model == "gemini-2.5-flash":
             gemini_model = "gemini-3.5-flash-lite"
-        try:
-            async with httpx.AsyncClient(timeout=25.0) as client:
-                resp = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{gemini_model}:generateContent",
-                    headers={"x-goog-api-key": gemini_key, "Content-Type": "application/json"},
-                    json={
-                        "systemInstruction": {"parts": [{"text": system_prompt}]},
-                        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                        "generationConfig": {"temperature": 0.85},
-                    },
-                )
-                resp.raise_for_status()
-                cands = resp.json().get("candidates") or []
-                parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
-                text = "\n".join(p.get("text", "") for p in parts if p.get("text"))
-                parsed = _parse_title_and_lyrics(text, recipient_name)
-                if parsed:
-                    return parsed
-        except Exception:
-            pass
+        for attempt in range(2):
+            try:
+                async with httpx.AsyncClient(timeout=35.0) as client:
+                    resp = await client.post(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{gemini_model}:generateContent",
+                        headers={"x-goog-api-key": gemini_key, "Content-Type": "application/json"},
+                        json={
+                            "systemInstruction": {"parts": [{"text": system_prompt}]},
+                            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                            "generationConfig": {"temperature": 0.85},
+                        },
+                    )
+                    resp.raise_for_status()
+                    cands = resp.json().get("candidates") or []
+                    parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+                    text = "\n".join(p.get("text", "") for p in parts if p.get("text"))
+                    parsed = _parse_title_and_lyrics(text, recipient_name)
+                    if parsed:
+                        return parsed
+                    print(f"[lyrics_engine] Gemini attempt {attempt + 1} returned unparseable output (len={len(text)})")
+            except Exception as exc:
+                print(f"[lyrics_engine] Gemini attempt {attempt + 1} failed: {exc}")
+            if attempt == 0:
+                await asyncio.sleep(1.5)
 
     # Priority 2: OpenAI / DeepSeek / OpenRouter compatible API
     api_key = os.getenv("LLM_API_KEY", "").strip()

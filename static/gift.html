@@ -4,13 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>A Custom Song Written Just For You — {{BRAND_NAME}}</title>
-  <!-- Google Tag (GTM-PDCFNL66) -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDCFNL66"></script>
+  <!-- Google Ads Tag (AW-18649675969) + GTM (GTM-PDCFNL66) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18649675969"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    gtag('config', 'AW-18649675969');
   </script>
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PDCFNL66');</script>
   <style>
     :root {
       --bg: #1A0E13;
@@ -130,6 +132,9 @@
       const res = await fetch('/api/gift/' + token);
       if (!res.ok) {
         document.getElementById('envTitle').textContent = 'This gift link is not unlocked yet.';
+        document.getElementById('envFrom').textContent = 'If you just completed payment, return to your order page or use Find My Song.';
+        const btn = document.querySelector('.unwrap-btn');
+        if (btn) btn.style.display = 'none';
         return;
       }
       giftData = await res.json();
@@ -154,12 +159,25 @@
     }
 
     const mainPlayer = document.getElementById('mainPlayer');
+    const secondPlayer = document.getElementById('secondPlayer');
     const vinyl = document.getElementById('vinylDisc');
-    mainPlayer.addEventListener('play', () => vinyl.classList.add('spinning'));
+    mainPlayer.addEventListener('play', () => {
+      if (secondPlayer && !secondPlayer.paused) secondPlayer.pause();
+      vinyl.classList.add('spinning');
+    });
     mainPlayer.addEventListener('pause', () => vinyl.classList.remove('spinning'));
     mainPlayer.addEventListener('ended', () => vinyl.classList.remove('spinning'));
+    if (secondPlayer) {
+      secondPlayer.addEventListener('play', () => {
+        if (!mainPlayer.paused) mainPlayer.pause();
+        vinyl.classList.add('spinning');
+      });
+      secondPlayer.addEventListener('pause', () => vinyl.classList.remove('spinning'));
+      secondPlayer.addEventListener('ended', () => vinyl.classList.remove('spinning'));
+    }
 
     function unwrapGift() {
+      if (!giftData) return;
       document.getElementById('envScreen').style.display = 'none';
       document.getElementById('revScreen').style.display = 'block';
       mainPlayer.play().catch(() => {});
