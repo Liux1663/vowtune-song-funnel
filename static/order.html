@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Your Custom Song Previews — {{BRAND_NAME}}</title>
+  <!-- Google Tag (GTM-PDCFNL66) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDCFNL66"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <style>
     :root {
       --cream: #FAF6EF;
@@ -257,6 +264,16 @@
       document.getElementById('lyricsVisible').textContent = data.lyrics_visible || '';
 
       if (data.is_paid) {
+        if (!sessionStorage.getItem('vt_gtm_paid_' + orderId)) {
+          sessionStorage.setItem('vt_gtm_paid_' + orderId, '1');
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: 'purchase',
+            transaction_id: orderId,
+            value: Number(data.price_usd || 29),
+            currency: 'USD'
+          });
+        }
         document.getElementById('lyricsLockedWrap').style.display = 'none';
         document.getElementById('paywallSection').style.display = 'none';
         document.getElementById('unlockedSection').style.display = 'block';
