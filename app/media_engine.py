@@ -260,20 +260,20 @@ async def generate_music_track(
     lyrics_text: str,
 ) -> tuple[Path, Path, str]:
     """
-    Priority 1: Official Google Gemini API Lyria 3 Pro / Lyria 4 (same engine as Google Flow Music!)
-    Priority 2: Official fal.ai MiniMax Music Serverless API
+    Priority 1: Official fal.ai MiniMax Music Serverless API (independent Stripe billing, $10 cap, zero Google cross-risk)
+    Priority 2: Official Google Gemini API Lyria (when paid Cloud Billing is enabled)
     Priority 3: Warm local acoustic demo chord audio (zero-cost local preview mode)
     """
     full_path = DATA_DIR / "audio" / f"{order_id}_{variant}.mp3"
     preview_path = DATA_DIR / "previews" / f"{order_id}_{variant}_preview.mp3"
 
-    if os.getenv("GEMINI_API_KEY", "").strip():
-        mode = await _generate_via_google_lyria(full_path, style_prompt, lyrics_text)
+    if os.getenv("FAL_KEY", "").strip():
+        mode = await _generate_via_fal_minimax(full_path, style_prompt, lyrics_text)
         actual_prev = await asyncio.to_thread(cut_preview_clip, full_path, preview_path, 35)
         return full_path, actual_prev, mode
 
-    if os.getenv("FAL_KEY", "").strip():
-        mode = await _generate_via_fal_minimax(full_path, style_prompt, lyrics_text)
+    if os.getenv("GEMINI_API_KEY", "").strip():
+        mode = await _generate_via_google_lyria(full_path, style_prompt, lyrics_text)
         actual_prev = await asyncio.to_thread(cut_preview_clip, full_path, preview_path, 35)
         return full_path, actual_prev, mode
 
