@@ -1,0 +1,13 @@
+name: Keep VowTune Warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping music.terraeo.com health
+        run: curl -fsS --max-time 25 https://music.terraeo.com/health || true

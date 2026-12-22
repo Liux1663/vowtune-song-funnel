@@ -147,7 +147,9 @@ async def compose_personalized_lyrics(
     # Priority 1: Google Gemini API (same GEMINI_API_KEY used for Lyria music!)
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if gemini_key:
-        gemini_model = os.getenv("GEMINI_LYRICS_MODEL", "gemini-2.5-flash").strip()
+        gemini_model = os.getenv("GEMINI_LYRICS_MODEL", "gemini-3.5-flash-lite").strip()
+        if gemini_model == "gemini-2.5-flash":
+            gemini_model = "gemini-3.5-flash-lite"
         try:
             async with httpx.AsyncClient(timeout=25.0) as client:
                 resp = await client.post(
