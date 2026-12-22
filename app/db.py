@@ -158,6 +158,21 @@ def get_order_by_gift_token(token: str) -> dict | None:
         conn.close()
 
 
+def get_latest_order_by_email(email: str) -> dict | None:
+    em = (email or "").strip().lower()
+    if not em:
+        return None
+    conn = get_conn()
+    try:
+        row = conn.execute(
+            "SELECT * FROM orders WHERE email = ? ORDER BY created_at DESC LIMIT 1",
+            (em,),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def log_event(
     event_name: str,
     session_id: str = "",

@@ -22,6 +22,7 @@ from app.db import (
     count_recent_ip_orders,
     create_order,
     get_admin_summary,
+    get_latest_order_by_email,
     get_order,
     get_order_by_gift_token,
     init_db,
@@ -536,11 +537,25 @@ async def api_creem_webhook(request: Request, creem_signature: str = Header(defa
     ref = str(obj.get("reference_id") or meta.get("reference_id") or obj.get("request_id") or "")
     parts = ref.split(":")
     order_id = parts[0] if parts else ""
-    tier = parts[1] if len(parts) > 1 else ("bundle" if float(obj.get("amount") or 0) >= 3500 else "standard")
+
+    prod = obj.get("product") or {}
+    prod_id = str(prod.get("id") or obj.get("product_id") or "")
+    amount_cents = float((obj.get("order") or {}).get("amount") or obj.get("amount") or prod.get("price") or 0)
+    is_bundle_prod = (prod_id == "prod_6uOnR5nGLM9xAvifNvJC8M") or (amount_cents >= 3500)
+    tier = parts[1] if len(parts) > 1 else ("bundle" if is_bundle_prod else "standard")
     version = parts[2] if len(parts) > 2 else "a"
 
-    if not order_id or not get_order(order_id):
-        return JSONResponse({"ok": False, "detail": "Unmatched reference_id"}, status_code=200)
+    matched_order = get_order(order_id) if order_id else None
+    if not matched_order:
+        cust_email = str((obj.get("customer") or {}).get("email") or obj.get("customer_email") or "")
+        matched_order = get_latest_order_by_email(cust_email)
+        if matched_order:
+            order_id = matched_order["id"]
+            if matched_order.get("selected_version") in ("a", "b"):
+                version = matched_order["selected_version"]
+
+    if not matched_order:
+        return JSONResponse({"ok": False, "detail": "Unmatched order"}, status_code=200)
 
     updated = _finalize_paid_order(order_id, tier, version, creem_checkout_id=str(obj.get("id") or ""))
     await send_meta_capi_purchase(updated)
