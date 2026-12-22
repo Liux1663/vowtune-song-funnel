@@ -215,11 +215,16 @@ async def _generate_via_fal_minimax(full_path: Path, style_prompt: str, lyrics_t
     fal_key = os.getenv("FAL_KEY", "").strip()
     endpoint = os.getenv("FAL_MUSIC_ENDPOINT", "fal-ai/minimax-music/v2").strip().lstrip("/")
     headers = {"Authorization": f"Key {fal_key}", "Content-Type": "application/json"}
-    payload = {"prompt": style_prompt[:1000], "lyrics": lyrics_text[:3400]}
+    # fal-ai/minimax-music/v2 uses prompt (10-300 chars) + lyrics_prompt (10-3000 chars)
+    if "/v2.5" in endpoint or "/v2.6" in endpoint:
+        payload = {"prompt": style_prompt[:290], "lyrics": lyrics_text[:2900]}
+    else:
+        payload = {"prompt": style_prompt[:290], "lyrics_prompt": lyrics_text[:2900]}
 
     async with httpx.AsyncClient(timeout=60.0) as client:
         submit = await client.post(f"https://queue.fal.run/{endpoint}", headers=headers, json=payload)
-        submit.raise_for_status()
+        if submit.status_code >= 400:
+            raise RuntimeError(f"fal submit {submit.status_code}: {submit.text[:300]}")
         submit_data = submit.json()
         status_url = submit_data.get("status_url")
         response_url = submit_data.get("response_url")
@@ -230,14 +235,16 @@ async def _generate_via_fal_minimax(full_path: Path, style_prompt: str, lyrics_t
 
         audio_url = (submit_data.get("audio") or {}).get("url")
         if not audio_url:
-            for _ in range(60):
+            for _ in range(75):
                 await asyncio.sleep(3.0)
                 st = await client.get(status_url, headers=headers)
-                st.raise_for_status()
+                if st.status_code >= 400:
+                    raise RuntimeError(f"fal status {st.status_code}: {st.text[:300]}")
                 st_json = st.json()
                 if st_json.get("status") == "COMPLETED":
                     res = await client.get(response_url, headers=headers)
-                    res.raise_for_status()
+                    if res.status_code >= 400:
+                        raise RuntimeError(f"fal result {res.status_code}: {res.text[:300]}")
                     res_json = res.json()
                     audio_url = (res_json.get("audio") or {}).get("url") or (res_json.get("audio_file") or {}).get("url")
                     break

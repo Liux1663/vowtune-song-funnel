@@ -106,12 +106,13 @@ def _parse_title_and_lyrics(text: str, recipient_name: str) -> tuple[str, str] |
     title = f"For {recipient_name}"
     body_lines = []
     for ln in lines:
-        if ln.upper().startswith("TITLE:"):
-            title = ln.split(":", 1)[1].strip().strip('"').strip("*")
+        cleaned = ln.lstrip("#* ").strip()
+        if cleaned.upper().startswith("TITLE:"):
+            title = cleaned.split(":", 1)[1].strip().strip('"').strip("*")
         else:
-            body_lines.append(ln)
+            body_lines.append(ln.replace("**", ""))
     lyrics = "\n".join(body_lines).strip()
-    if "[Chorus]" not in lyrics:
+    if "chorus" not in lyrics.lower() or len(lyrics) < 120:
         return None
     return title[:80], lyrics
 
