@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{BRAND_NAME}} — $300 操盘 ROAS 总控台</title>
+  <style>
+    :root { --bg:#0F1117; --card:#181C26; --border:#2A3142; --text:#EEF2F7; --muted:#93A0B8; --gold:#E6B85C; --green:#22C55E; --yellow:#F59E0B; --red:#EF4444; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); padding:24px; }
+    .wrap { max-width:1180px; margin:0 auto; }
+    .head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px; }
+    .kpi-label { font-size:12px; color:var(--muted); margin-bottom:6px; }
+    .kpi-val { font-size:28px; font-weight:800; }
+    .verdict { border-radius:14px; padding:16px 20px; margin-bottom:18px; font-weight:700; border:1px solid var(--border); }
+    .v-GREEN { background:rgba(34,197,94,0.14); border-color:var(--green); color:#86EFAC; }
+    .v-YELLOW { background:rgba(245,158,11,0.14); border-color:var(--yellow); color:#FDE68A; }
+    .v-RED { background:rgba(239,68,68,0.16); border-color:var(--red); color:#FCA5A5; }
+    .v-READY, .v-TESTING { background:rgba(230,184,92,0.12); border-color:var(--gold); color:#F6DFA8; }
+    .bar-bg { height:12px; background:#252B3B; border-radius:999px; overflow:hidden; margin-top:10px; }
+    .bar-fill { height:100%; background:linear-gradient(90deg,var(--gold),var(--green)); width:0%; transition:width 0.3s; }
+    input, select, button { background:#11141C; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font-size:14px; }
+    button { background:var(--gold); color:#1B1304; font-weight:800; cursor:pointer; border:none; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-weight:600; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .p-paid { background:rgba(34,197,94,0.2); color:#86EFAC; }
+    .p-prev { background:rgba(245,158,11,0.2); color:#FDE68A; }
+    .form-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1 style="font-size:24px;">🎛️ {{BRAND_NAME}} · $300 止损 ROAS 操盘总控台</h1>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px;">每天只看 10 分钟：广告花费 vs 真实收款 · 漏斗掉率 · 止损信号灯</div>
+      </div>
+      <div class="form-row">
+        <input type="password" id="pwd" placeholder="管理密码 (默认 vowtune2026)" value="" />
+        <button onclick="loadData()">解锁刷新</button>
+      </div>
+    </div>
+
+    <div id="dash" style="display:none;">
+      <div class="verdict" id="verdictBox"></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;font-size:13px;">
+          <span><strong>$300 总止损预算消耗进度</strong>（第 1 轮红线 $100 · 第 2 轮放大 $180）</span>
+          <span id="budgetText">$0.00 / $300.00</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="budgetFill"></div></div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card"><div class="kpi-label">累计广告花费</div><div class="kpi-val" id="kSpend">$0</div></div>
+        <div class="card"><div class="kpi-label">真实收款金额（Creem）</div><div class="kpi-val" style="color:var(--green);" id="kRev">$0</div></div>
+        <div class="card"><div class="kpi-label">真实 ROAS（目标 >= 1.3x）</div><div class="kpi-val" style="color:var(--gold);" id="kRoas">-</div></div>
+        <div class="card"><div class="kpi-label">成交单数 / 客单价 AOV / CPA</div><div class="kpi-val" style="font-size:20px;" id="kUnit">0 单</div></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:12px;">📊 漏斗各步骤转化实况（找掉率最高的一步）</h3>
+        <div class="grid-4" id="funnelGrid" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:12px;">➕ 录入今日广告花费（从 Google / Bing / Meta 后台抄 3 个数字即可）</h3>
+        <div class="form-row">
+          <input type="date" id="sDate" />
+          <select id="sChan">
+            <option>Google Ads</option>
+            <option>Microsoft Bing Ads</option>
+            <option>Meta Ads</option>
+          </select>
+          <input type="number" step="0.01" id="sAmt" placeholder="花费 USD (如 20)" style="width:150px;" />
+          <input type="number" id="sClicks" placeholder="点击数" style="width:110px;" />
+          <input type="number" id="sImp" placeholder="曝光数" style="width:110px;" />
+          <input type="text" id="sNote" placeholder="备注（如测试词组A）" style="flex:1;min-width:180px;" />
+          <button onclick="saveSpend()">记录花费</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:12px;">🧾 最近订单与留资邮箱（未付客户可做挽回）</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>订单</th><th>邮箱</th><th>收礼人 / 场合</th><th>状态</th><th>实付</th><th>来源词</th><th>操作</th></tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('sDate').value = new Date().toISOString().slice(0, 10);
+    const saved = localStorage.getItem('vt_admin_pwd');
+    if (saved) document.getElementById('pwd').value = saved;
+
+    async function loadData() {
+      const p = document.getElementById('pwd').value.trim();
+      localStorage.setItem('vt_admin_pwd', p);
+      const res = await fetch('/api/admin/summary?password=' + encodeURIComponent(p));
+      if (!res.ok) { alert('密码错误（默认见 .env ADMIN_PASSWORD，本地默认 vowtune2026）'); return; }
+      const d = await res.json();
+      document.getElementById('dash').style.display = 'block';
+
+      const vb = document.getElementById('verdictBox');
+      vb.className = 'verdict v-' + d.verdict;
+      vb.textContent = `[${d.verdict}] ` + d.verdict_text;
+
+      document.getElementById('budgetText').textContent = `$${d.total_spend.toFixed(2)} / $${d.budget_cap.toFixed(2)}（余 $${d.budget_remaining.toFixed(2)}）`;
+      document.getElementById('budgetFill').style.width = Math.min(100, (d.total_spend / d.budget_cap) * 100) + '%';
+
+      document.getElementById('kSpend').textContent = '$' + d.total_spend.toFixed(2);
+      document.getElementById('kRev').textContent = '$' + d.total_revenue.toFixed(2);
+      document.getElementById('kRoas').textContent = d.roas !== null ? (d.roas.toFixed(2) + 'x') : '-';
+      document.getElementById('kUnit').textContent = `${d.paid_count} 单 · AOV ${d.aov ? '$'+d.aov : '-'} · CPA ${d.cpa ? '$'+d.cpa : '-'}`;
+
+      const ev = d.events || {};
+      const steps = [
+        ['1. 着陆页访问', ev.landing_view || 0],
+        ['2. 填完步2选风格', ev.quiz_step_2 || 0],
+        ['3. 留邮箱生成2版试听', ev.preview_generated || 0],
+        ['4. 看到付费墙 / 点击结账', `${ev.paywall_view || 0} / ${ev.checkout_click || 0} (${d.paywall_ctr}%)`]
+      ];
+      document.getElementById('funnelGrid').innerHTML = steps.map(([k, v]) =>
+        `<div style="background:#11141C;border:1px solid var(--border);border-radius:10px;padding:12px;"><div class="kpi-label">${k}</div><div style="font-size:22px;font-weight:800;">${v}</div></div>`
+      ).join('');
+
+      document.getElementById('ordersBody').innerHTML = (d.orders || []).map(o => {
+        const isPaid = o.status === 'paid_standard' || o.status === 'paid_bundle';
+        return `<tr>
+          <td><code>${o.id}</code></td>
+          <td>${o.email}</td>
+          <td>${o.recipient_name} · ${o.occasion}</td>
+          <td><span class="pill ${isPaid ? 'p-paid' : 'p-prev'}">${o.status}</span></td>
+          <td>${o.price_usd ? '$' + o.price_usd : '$0'}</td>
+          <td>${o.utm_source || '-'} ${o.utm_term || ''}</td>
+          <td><a href="/order/${o.id}" target="_blank" style="color:var(--gold);">查看</a>${isPaid ? ` · <a href="/gift/${o.gift_token}" target="_blank" style="color:var(--green);">礼盒页</a>` : ''}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function saveSpend() {
+      const p = document.getElementById('pwd').value.trim();
+      const body = {
+        spend_date: document.getElementById('sDate').value,
+        channel: document.getElementById('sChan').value,
+        amount_usd: parseFloat(document.getElementById('sAmt').value || '0'),
+        clicks: parseInt(document.getElementById('sClicks').value || '0', 10),
+        impressions: parseInt(document.getElementById('sImp').value || '0', 10),
+        notes: document.getElementById('sNote').value.trim()
+      };
+      const res = await fetch('/api/admin/spend?password=' + encodeURIComponent(p), {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+      });
+      if (res.ok) { document.getElementById('sAmt').value = ''; loadData(); }
+      else alert('保存失败');
+    }
+
+    if (saved) loadData();
+  </script>
+</body>
+</html>

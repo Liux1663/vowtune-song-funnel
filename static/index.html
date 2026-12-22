@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{BRAND_NAME}} — Turn Your Story Into a Custom Studio Song in 2 Minutes</title>
+  <meta name="description" content="Create a deeply personal custom song with their real name and memories in 2 minutes. Hear 2 free previews before you pay. One-time $29 — zero subscriptions." />
+  <style>
+    :root {
+      --cream: #FAF6EF;
+      --paper: #FFFFFF;
+      --burgundy: #6F1D2C;
+      --burgundy-dark: #4C121D;
+      --gold: #C49A48;
+      --gold-soft: #F4E9D2;
+      --ink: #221917;
+      --muted: #6C5D57;
+      --border: #E8DDD0;
+      --green: #1F6E4A;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .serif { font-family: Georgia, "Times New Roman", serif; }
+    .topbar {
+      background: var(--burgundy-dark);
+      color: #F6E9D2;
+      text-align: center;
+      padding: 9px 14px;
+      font-size: 13px;
+      letter-spacing: 0.2px;
+    }
+    .topbar strong { color: #F2CB78; }
+    header {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-family: Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--burgundy);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--gold); display: inline-block;
+    }
+    .nav-badge {
+      font-size: 13px;
+      color: var(--green);
+      background: #E8F5EE;
+      border: 1px solid #BCE2CE;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .hero {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 36px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; gap: 24px; }
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--burgundy);
+      background: var(--gold-soft);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-family: Georgia, serif;
+      font-size: clamp(32px, 4.4vw, 48px);
+      line-height: 1.13;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+    h1 em { color: var(--burgundy); font-style: italic; }
+    .sub {
+      font-size: 17px;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 24px;
+    }
+    .trust-strip span::before { content: "✓ "; color: var(--green); font-weight: 800; }
+    .compare-box {
+      background: #FFFDF9;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 22px;
+    }
+    .compare-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      font-size: 14px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .compare-row:last-child { border-bottom: none; }
+    .price-old { text-decoration: line-through; color: #9A8B85; }
+    .price-new { color: var(--burgundy); font-weight: 800; font-size: 16px; }
+    .samples-box {
+      background: #FFFDF9;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .samples-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .sample-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-top: 1px solid #F1E9DF;
+    }
+    .sample-item:first-of-type { border-top: none; }
+    .sample-meta strong { display: block; font-size: 14px; }
+    .sample-meta span { font-size: 12px; color: var(--muted); }
+    .play-mini {
+      border: 1px solid var(--burgundy);
+      background: #FFF;
+      color: var(--burgundy);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .play-mini.playing { background: var(--burgundy); color: #FFF; }
+
+    /* Interactive 4-Step Quiz Card */
+    .quiz-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 18px 45px rgba(76, 18, 29, 0.09);
+      padding: 26px 24px;
+      position: relative;
+    }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--burgundy);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .progress-track {
+      height: 7px;
+      background: #EFE7DC;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 25%;
+      background: linear-gradient(90deg, var(--burgundy), var(--gold));
+      transition: width 0.3s ease;
+    }
+    .step { display: none; }
+    .step.active { display: block; }
+    .step h2 {
+      font-family: Georgia, serif;
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+    .step p.hint {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .pill-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .pill {
+      border: 1.5px solid var(--border);
+      background: #FFFDF9;
+      border-radius: 12px;
+      padding: 12px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .pill small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+    .pill.selected {
+      border-color: var(--burgundy);
+      background: #FDF3F4;
+      box-shadow: 0 0 0 2px rgba(111, 29, 44, 0.12);
+    }
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 12px 0 6px;
+      color: var(--ink);
+    }
+    input[type="text"], input[type="email"], textarea, select {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 13px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #FFFDF9;
+      color: var(--ink);
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--burgundy);
+      background: #FFF;
+    }
+    textarea { min-height: 74px; resize: vertical; }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--burgundy), #8F2539);
+      color: #FFF;
+      box-shadow: 0 8px 20px rgba(111, 29, 44, 0.25);
+    }
+    .btn-secondary {
+      flex: 0 0 auto;
+      background: #EFE7DC;
+      color: var(--ink);
+      padding: 14px 16px;
+    }
+    .micro-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .err-msg {
+      color: #B42318;
+      background: #FEF3F2;
+      border: 1px solid #FECDCA;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      margin-top: 10px;
+      display: none;
+    }
+    .reviews-section {
+      max-width: 1080px;
+      margin: 18px auto 40px;
+      padding: 0 20px;
+    }
+    .reviews-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @media (max-width: 820px) { .reviews-grid { grid-template-columns: 1fr; } }
+    .review-card {
+      background: #FFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      font-size: 14px;
+    }
+    .stars { color: #D99B26; letter-spacing: 2px; margin-bottom: 8px; font-size: 15px; }
+    .reviewer { margin-top: 10px; font-weight: 700; font-size: 13px; color: var(--muted); }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 20px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a { color: var(--muted); margin: 0 10px; text-decoration: none; }
+    footer a:hover { color: var(--burgundy); text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <strong>Try 2 Custom Song Previews FREE</strong> — Hear their real name &amp; story in 2 minutes. One-time <strong>$29</strong> only if you love it. <strong>No subscriptions ever.</strong>
+  </div>
+
+  <header>
+    <a class="logo" href="/"><span class="logo-dot"></span> {{BRAND_NAME}}</a>
+    <span class="nav-badge">One-Time Payment · Zero Subscriptions</span>
+  </header>
+
+  <main class="hero">
+    <section>
+      <span class="eyebrow">Studio-Quality Personalized Song Gift</span>
+      <h1>Turn Your Real Story Into a <em>Custom Song</em> They'll Play Forever.</h1>
+      <p class="sub">
+        Skip the generic greeting card — and skip the $199 / 7-day wait. Share 3 real memories and hear <strong>2 distinct studio previews</strong> singing their exact name in under 2 minutes.
+      </p>
+
+      <div class="trust-strip">
+        <span>Free 35s preview of 2 versions</span>
+        <span>One-time $29 · No hidden charges</span>
+        <span>Printable framed lyric PDF included</span>
+        <span>14-day satisfaction guarantee</span>
+      </div>
+
+      <div class="compare-box">
+        <div class="compare-row">
+          <span><strong>Traditional Custom Song Studios</strong> (7-day wait, pay upfront blind)</span>
+          <span class="price-old">$199</span>
+        </div>
+        <div class="compare-row">
+          <span><strong>{{BRAND_NAME}} Instant Atelier</strong> (Hear 2 previews FREE first · 2 mins)</span>
+          <span class="price-new">$29 one-time</span>
+        </div>
+      </div>
+
+      <div class="samples-box">
+        <div class="samples-title">Listen to Studio Style Samples</div>
+        <div class="sample-item">
+          <div class="sample-meta">
+            <strong>"Every Ordinary Day" — Anniversary Gift</strong>
+            <span>Warm Acoustic Folk · Intimate Male Vocal</span>
+          </div>
+          <button class="play-mini" data-sample="anniversary">▶ Play</button>
+        </div>
+        <div class="sample-item">
+          <div class="sample-meta">
+            <strong>"Keys on the Kitchen Counter" — Christmas / Partner Gift</strong>
+            <span>Modern Nashville Country · Warm Storytelling</span>
+          </div>
+          <button class="play-mini" data-sample="christmas">▶ Play</button>
+        </div>
+        <div class="sample-item">
+          <div class="sample-meta">
+            <strong>"Still My Favorite Laugh" — Birthday / Wedding Tribute</strong>
+            <span>Cinematic Piano Ballad · Heartfelt Swells</span>
+          </div>
+          <button class="play-mini" data-sample="wedding">▶ Play</button>
+        </div>
+        <audio id="samplePlayer" style="display:none;"></audio>
+      </div>
+    </section>
+
+    <section class="quiz-card" id="quiz">
+      <div class="progress-head">
+        <span id="stepLabel">Step 1 of 4 · Who Is It For?</span>
+        <span id="stepPct">25%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+      <!-- STEP 1 -->
+      <div class="step active" data-step="1">
+        <h2>Who are we writing this song for?</h2>
+        <p class="hint">We weave their exact name into the chorus so it hits home immediately.</p>
+
+        <div class="pill-grid" id="relGrid">
+          <button type="button" class="pill selected" data-val="Wife / Husband">Wife / Husband<small>Anniversary or everyday love</small></button>
+          <button type="button" class="pill" data-val="Partner / Girlfriend / Boyfriend">Partner / Girlfriend / Boyfriend<small>Romantic &amp; personal</small></button>
+          <button type="button" class="pill" data-val="Mom / Dad">Mom / Dad<small>Heartfelt family tribute</small></button>
+          <button type="button" class="pill" data-val="Best Friend / Family">Best Friend / Family<small>Birthday, wedding, or holiday</small></button>
+        </div>
+
+        <label class="field-label" for="recipientName">Their First Name (sung in the song) *</label>
+        <input type="text" id="recipientName" placeholder="e.g., Sarah, Michael, Mom" maxlength="60" />
+
+        <label class="field-label" for="occasion">What's the occasion?</label>
+        <select id="occasion">
+          <option value="Anniversary">Anniversary</option>
+          <option value="Valentine's Day">Valentine's Day</option>
+          <option value="Birthday">Birthday</option>
+          <option value="Christmas / Holiday Gift">Christmas / Holiday Gift</option>
+          <option value="Wedding / First Dance">Wedding / First Dance</option>
+          <option value="Just Because">Just Because</option>
+        </select>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="nextStep(2)">Continue to Musical Style →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="step" data-step="2">
+        <h2>Pick 2 musical vibes to compare</h2>
+        <p class="hint">We create <strong>2 distinct studio versions</strong> for free so you can hear both before deciding.</p>
+
+        <div class="pill-grid" id="vibeGrid">
+          <button type="button" class="pill selected" data-val="acoustic_folk">Warm Acoustic Folk<small>Guitar &amp; intimate vocals</small></button>
+          <button type="button" class="pill selected" data-val="modern_country">Modern Country Ballad<small>Nashville heartfelt story</small></button>
+          <button type="button" class="pill" data-val="soul_rnb">90s Soul &amp; R&amp;B<small>Smooth electric piano</small></button>
+          <button type="button" class="pill" data-val="piano_cinematic">Cinematic Piano<small>Grand piano &amp; strings</small></button>
+          <button type="button" class="pill" data-val="indie_pop">Upbeat Indie Pop<small>Joyful feel-good chorus</small></button>
+        </div>
+
+        <label class="field-label" for="voiceGender">Preferred Vocalist</label>
+        <select id="voiceGender">
+          <option value="warm_male">Warm Male Vocal</option>
+          <option value="warm_female">Warm Female Vocal</option>
+          <option value="duet">Male &amp; Female Duet</option>
+        </select>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="nextStep(1)">← Back</button>
+          <button type="button" class="btn btn-primary" onclick="nextStep(3)">Add Your Real Memories →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="step" data-step="3">
+        <h2>Make it unmistakably theirs</h2>
+        <p class="hint">Real, specific details turn a nice song into tears of joy. Short phrases work great!</p>
+
+        <label class="field-label" for="favoriteMemory">1. How you met or a favorite memory together *</label>
+        <textarea id="favoriteMemory" placeholder="e.g., Got stuck in pouring rain outside a tiny coffee shop in Chicago and talked for 4 hours"></textarea>
+
+        <label class="field-label" for="insideJoke">2. An inside joke, nickname, pet, or tiny daily habit</label>
+        <input type="text" id="insideJoke" placeholder="e.g., Stealing fries off my plate, walking our golden retriever Max" />
+
+        <label class="field-label" for="unspokenMessage">3. One thing you wish you said out loud more often</label>
+        <input type="text" id="unspokenMessage" placeholder="e.g., Thank you for being my calm in every storm" />
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="nextStep(2)">← Back</button>
+          <button type="button" class="btn btn-primary" onclick="nextStep(4)">Final Step: Hear Free Previews →</button>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="step" data-step="4">
+        <h2>Where should we send your 2 free previews?</h2>
+        <p class="hint">No credit card needed. You'll hear both 35-second studio previews right on the next screen.</p>
+
+        <label class="field-label" for="senderName">Your First Name (for the gift dedication)</label>
+        <input type="text" id="senderName" placeholder="e.g., David" maxlength="60" />
+
+        <label class="field-label" for="email">Your Email Address *</label>
+        <input type="email" id="email" placeholder="you@example.com" />
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="nextStep(3)">← Back</button>
+          <button type="button" class="btn btn-primary" id="submitBtn" onclick="submitOrder()">Create My 2 Free Previews ♪</button>
+        </div>
+        <div class="micro-note">100% free to preview · No card required · Transparent one-time $29 only if you love it.</div>
+      </div>
+
+      <div class="err-msg" id="errBox"></div>
+    </section>
+  </main>
+
+  <section class="reviews-section">
+    <h2 class="serif" style="text-align:center;font-size:28px;">Why gift-givers switch from $199 waitlists to {{BRAND_NAME}}</h2>
+    <div class="reviews-grid">
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <p>"I loved the first preview so much — and couldn't decide between Acoustic and Country — I unlocked both versions right away. Best part: transparent one-time price with zero hidden subscription."</p>
+        <div class="reviewer">— Verified Anniversary Gift Buyer</div>
+      </div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <p>"Put in our dog's name and the coffee shop where we met, and in 2 minutes my wife was crying happy tears. The interactive gift-reveal link made texting it to her effortless."</p>
+        <div class="reviewer">— Verified Birthday Gift Buyer</div>
+      </div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <p>"Needed a meaningful last-minute gift when I realized a traditional custom song studio took 7 days and cost $199. Printable lyric sheet looked gorgeous framed."</p>
+        <div class="reviewer">— Verified Holiday Gift Buyer</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>© 2026 {{MERCHANT_LEGAL_NAME}} ({{BRAND_NAME}}) · Instant Digital Keepsake Studio</div>
+    <div style="margin-top:8px;">
+      <a href="/terms">Terms of Service</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/refund">14-Day Refund Guarantee</a>
+      <a href="/contact">Contact Support ({{SUPPORT_EMAIL}})</a>
+    </div>
+  </footer>
+
+  <script>
+    const sid = localStorage.getItem('vt_sid') || ('s_' + Math.random().toString(36).slice(2, 12));
+    localStorage.setItem('vt_sid', sid);
+    const qs = new URLSearchParams(location.search);
+    const utm = {
+      utm_source: qs.get('utm_source') || '',
+      utm_medium: qs.get('utm_medium') || '',
+      utm_campaign: qs.get('utm_campaign') || '',
+      utm_term: qs.get('utm_term') || '',
+      gclid: qs.get('gclid') || '',
+      fbclid: qs.get('fbclid') || ''
+    };
+    function track(event_name, meta = {}) {
+      fetch('/api/event', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ event_name, session_id: sid, meta, utm_source: utm.utm_source, utm_campaign: utm.utm_campaign, utm_term: utm.utm_term })
+      }).catch(() => {});
+    }
+    track('landing_view');
+
+    // Sample audio playback
+    const player = document.getElementById('samplePlayer');
+    let currentBtn = null;
+    document.querySelectorAll('.play-mini').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sample;
+        if (currentBtn === btn && !player.paused) {
+          player.pause();
+          btn.classList.remove('playing');
+          btn.textContent = '▶ Play';
+          return;
+        }
+        if (currentBtn) { currentBtn.classList.remove('playing'); currentBtn.textContent = '▶ Play'; }
+        player.src = '/api/samples/' + key;
+        player.play();
+        btn.classList.add('playing');
+        btn.textContent = '❚❚ Pause';
+        currentBtn = btn;
+        track('sample_play', { sample: key });
+      });
+    });
+    player.addEventListener('ended', () => {
+      if (currentBtn) { currentBtn.classList.remove('playing'); currentBtn.textContent = '▶ Play'; }
+    });
+
+    // Relationship single-select
+    let selectedRel = 'Wife / Husband';
+    document.querySelectorAll('#relGrid .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('#relGrid .pill').forEach(x => x.classList.remove('selected'));
+        p.classList.add('selected');
+        selectedRel = p.dataset.val;
+      });
+    });
+
+    // Vibe multi-select (keep exactly 2 active)
+    let selectedVibes = ['acoustic_folk', 'modern_country'];
+    document.querySelectorAll('#vibeGrid .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        const val = p.dataset.val;
+        if (selectedVibes.includes(val)) {
+          if (selectedVibes.length > 1) {
+            selectedVibes = selectedVibes.filter(v => v !== val);
+            p.classList.remove('selected');
+          }
+        } else {
+          if (selectedVibes.length >= 2) {
+            const removed = selectedVibes.shift();
+            const oldEl = document.querySelector(`#vibeGrid .pill[data-val="${removed}"]`);
+            if (oldEl) oldEl.classList.remove('selected');
+          }
+          selectedVibes.push(val);
+          p.classList.add('selected');
+        }
+      });
+    });
+
+    function showErr(msg) {
+      const box = document.getElementById('errBox');
+      box.textContent = msg;
+      box.style.display = msg ? 'block' : 'none';
+    }
+
+    const stepTitles = {
+      1: ['Step 1 of 4 · Who Is It For?', '25%'],
+      2: ['Step 2 of 4 · Pick 2 Musical Vibes', '50%'],
+      3: ['Step 3 of 4 · Add Real Memories', '75%'],
+      4: ['Step 4 of 4 · Hear Your Free Previews', '100%']
+    };
+
+    function nextStep(n) {
+      showErr('');
+      if (n === 2 && !document.getElementById('recipientName').value.trim()) {
+        showErr('Please enter their first name so we can sing it in the chorus.');
+        return;
+      }
+      if (n === 4 && !document.getElementById('favoriteMemory').value.trim()) {
+        showErr('Add at least one favorite memory so the lyrics feel genuinely personal.');
+        return;
+      }
+      document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+      document.querySelector(`.step[data-step="${n}"]`).classList.add('active');
+      document.getElementById('stepLabel').textContent = stepTitles[n][0];
+      document.getElementById('stepPct').textContent = stepTitles[n][1];
+      document.getElementById('progressFill').style.width = stepTitles[n][1];
+      track('quiz_step_' + n);
+    }
+
+    async function submitOrder() {
+      showErr('');
+      const email = document.getElementById('email').value.trim();
+      if (!email || !email.includes('@')) {
+        showErr('Please enter a valid email address so we can save your preview link.');
+        return;
+      }
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Starting Studio Session...';
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            email,
+            sender_name: document.getElementById('senderName').value.trim(),
+            recipient_name: document.getElementById('recipientName').value.trim(),
+            relationship: selectedRel,
+            occasion: document.getElementById('occasion').value,
+            vibe_a: selectedVibes[0] || 'acoustic_folk',
+            vibe_b: selectedVibes[1] || 'modern_country',
+            voice_gender: document.getElementById('voiceGender').value,
+            favorite_memory: document.getElementById('favoriteMemory').value.trim(),
+            inside_joke: document.getElementById('insideJoke').value.trim(),
+            unspoken_message: document.getElementById('unspokenMessage').value.trim(),
+            session_id: sid,
+            ...utm
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Could not start preview session.');
+        location.href = data.redirect_url;
+      } catch (e) {
+        showErr(e.message);
+        btn.disabled = false;
+        btn.textContent = 'Create My 2 Free Previews ♪';
+      }
+    }
+  </script>
+</body>
+</html>

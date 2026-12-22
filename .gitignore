@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+data/vowtune.db*
+data/audio/
+data/previews/
+data/posters/
+data/videos/
+!data/samples/
+*.log

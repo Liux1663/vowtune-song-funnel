@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Custom Song Previews — {{BRAND_NAME}}</title>
+  <style>
+    :root {
+      --cream: #FAF6EF;
+      --paper: #FFFFFF;
+      --burgundy: #6F1D2C;
+      --burgundy-dark: #4C121D;
+      --gold: #C49A48;
+      --gold-soft: #F7EEDB;
+      --ink: #221917;
+      --muted: #6C5D57;
+      --border: #E8DDD0;
+      --green: #1F6E4A;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--cream); color: var(--ink); line-height: 1.55; }
+    header { max-width: 960px; margin: 0 auto; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: var(--burgundy); text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 10px 20px 60px; }
+    .card { background: var(--paper); border: 1px solid var(--border); border-radius: 20px; padding: 26px 24px; box-shadow: 0 14px 36px rgba(76,18,29,0.07); margin-bottom: 22px; }
+    h1, h2 { font-family: Georgia, serif; }
+    .center { text-align: center; }
+    .loader-ring {
+      width: 58px; height: 58px; border-radius: 50%;
+      border: 5px solid #EFE4D4; border-top-color: var(--burgundy);
+      margin: 18px auto; animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .demo-banner {
+      background: #FFF9EB; border: 1px solid #EBD49A; color: #7C5610;
+      border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; display: none;
+    }
+    .tracks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 18px 0; }
+    @media (max-width: 720px) { .tracks-grid { grid-template-columns: 1fr; } }
+    .track-box {
+      border: 2px solid var(--border); border-radius: 16px; padding: 18px;
+      background: #FFFDF9; cursor: pointer; transition: all 0.15s;
+    }
+    .track-box.selected { border-color: var(--burgundy); background: #FDF4F5; }
+    .track-tag { display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--burgundy); background: var(--gold-soft); padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
+    audio { width: 100%; margin-top: 12px; }
+    .lyrics-box {
+      background: #FFFDF9; border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; white-space: pre-line; font-family: Georgia, serif; font-size: 16px; position: relative;
+    }
+    .lyrics-locked {
+      margin-top: 12px; filter: blur(5px); user-select: none; opacity: 0.55;
+    }
+    .lock-badge {
+      display: inline-block; margin-top: 12px; font-family: sans-serif; font-size: 13px; font-weight: 700;
+      color: var(--burgundy); background: var(--gold-soft); padding: 6px 12px; border-radius: 8px;
+    }
+    .pricing-grid { display: grid; grid-template-columns: 1fr 1.12fr; gap: 18px; margin-top: 18px; }
+    @media (max-width: 760px) { .pricing-grid { grid-template-columns: 1fr; } }
+    .tier {
+      border: 2px solid var(--border); border-radius: 18px; padding: 22px; background: #FFF; position: relative;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .tier.featured {
+      border-color: var(--burgundy);
+      background: linear-gradient(180deg, #FFFDF9 0%, #FDF4F5 100%);
+      box-shadow: 0 14px 30px rgba(111,29,44,0.12);
+    }
+    .pop-pill {
+      position: absolute; top: -13px; right: 18px;
+      background: var(--gold); color: #241706; font-size: 12px; font-weight: 800;
+      padding: 4px 12px; border-radius: 999px; letter-spacing: 0.4px;
+    }
+    .price-big { font-size: 38px; font-weight: 800; color: var(--ink); margin: 8px 0 4px; }
+    .price-big span { font-size: 14px; font-weight: 600; color: var(--green); }
+    .perks { list-style: none; margin: 14px 0 20px; font-size: 14px; }
+    .perks li { padding: 5px 0; }
+    .perks li::before { content: "✓ "; color: var(--green); font-weight: 800; }
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 15px 18px;
+      font-size: 16px; font-weight: 800; cursor: pointer;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--burgundy), #93273B); color: #FFF; }
+    .btn-outline { background: #FFF; color: var(--burgundy); border: 2px solid var(--burgundy); }
+    .unlock-box {
+      background: linear-gradient(135deg, #EEF9F2, #FFFDF9);
+      border: 2px solid #8AD1AC; border-radius: 18px; padding: 24px;
+    }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 16px; }
+    .dl-btn {
+      display: block; text-align: center; text-decoration: none;
+      background: var(--burgundy); color: #FFF; padding: 13px 14px; border-radius: 12px; font-weight: 700; font-size: 14px;
+    }
+    .dl-btn.gold { background: var(--gold); color: #261807; }
+    .gift-share {
+      margin-top: 18px; padding: 16px; background: #FFF; border: 1px dashed var(--gold); border-radius: 12px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .gift-share code { font-size: 14px; color: var(--burgundy); word-break: break-all; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">{{BRAND_NAME}}</a>
+    <span style="font-size:13px;color:var(--green);font-weight:700;">Transparent One-Time Checkout · Zero Subscriptions</span>
+  </header>
+
+  <main class="wrap">
+    <!-- GENERATING STATE -->
+    <section class="card center" id="genSection">
+      <div class="loader-ring"></div>
+      <h1 style="font-size:30px;margin-bottom:8px;">Composing Your 2 Studio Previews...</h1>
+      <p id="genStepText" style="color:var(--muted);font-size:16px;">Weaving your memories into custom lyrics and recording Version A &amp; Version B (~35–60 seconds).</p>
+    </section>
+
+    <!-- PREVIEW + PAYWALL STATE -->
+    <section id="readySection" style="display:none;">
+      <div class="demo-banner" id="demoBanner">
+        Studio Preview Mode active (no <code>FAL_KEY</code> configured yet — warm acoustic demo chords are playing so you can verify the full funnel, PDF poster, MP4 video &amp; gift page end-to-end).
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px;font-weight:800;letter-spacing:1px;color:var(--gold);text-transform:uppercase;">Your Custom Song Is Ready</div>
+        <h1 id="songTitle" style="font-size:34px;margin:4px 0 6px;"></h1>
+        <p id="songSub" style="color:var(--muted);"></p>
+
+        <div class="tracks-grid">
+          <div class="track-box selected" id="boxA" onclick="pickVersion('a')">
+            <span class="track-tag">Version A · 35s Free Preview</span>
+            <h3 id="labelA">Warm Acoustic Folk</h3>
+            <p style="font-size:13px;color:var(--muted);">Click card to select as favorite for Standard tier</p>
+            <audio id="audioA" controls preload="metadata"></audio>
+          </div>
+          <div class="track-box" id="boxB" onclick="pickVersion('b')">
+            <span class="track-tag">Version B · 35s Free Preview</span>
+            <h3 id="labelB">Modern Country Ballad</h3>
+            <p style="font-size:13px;color:var(--muted);">Compare both vibes — or unlock BOTH in the Bundle</p>
+            <audio id="audioB" controls preload="metadata"></audio>
+          </div>
+        </div>
+
+        <h3 class="serif" style="margin:18px 0 10px;font-size:20px;">Your Personalized Lyrics</h3>
+        <div class="lyrics-box">
+          <div id="lyricsVisible"></div>
+          <div id="lyricsLockedWrap">
+            <div class="lyrics-locked" id="lyricsLocked"></div>
+            <span class="lock-badge">🔒 Unlock Verse 2, Bridge, Full 3-Min MP3 &amp; Printable Framed Poster below</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAID UNLOCKED VIEW -->
+      <div class="unlock-box" id="unlockedSection" style="display:none;">
+        <h2 style="font-size:28px;color:var(--green);">🎉 Your Full Custom Song Gift Is Unlocked!</h2>
+        <p style="color:var(--muted);margin-top:4px;">Download your studio files below or text the interactive "Unwrap Your Song" gift link right now.</p>
+
+        <div class="gift-share">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;">Interactive Digital Gift Reveal Page (Send to Recipient)</div>
+            <code id="giftLinkText"></code>
+          </div>
+          <a class="dl-btn gold" id="openGiftBtn" href="#" target="_blank" style="padding:10px 16px;">Open Gift Reveal →</a>
+        </div>
+
+        <div class="dl-grid" id="dlGrid"></div>
+      </div>
+
+      <!-- TRANSPARENT PAYWALL -->
+      <div class="card" id="paywallSection">
+        <div class="center">
+          <h2 style="font-size:30px;">Unlock the Full 3-Minute Studio Master</h2>
+          <p style="color:var(--muted);margin-top:4px;"><strong>One-time payment only.</strong> No hidden charges, no auto-renewing subscription, 14-day satisfaction guarantee.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="tier">
+            <div>
+              <h3 class="serif" style="font-size:22px;">Standard Song Gift</h3>
+              <div class="price-big">$29 <span>one-time</span></div>
+              <p style="font-size:13px;color:var(--muted);">Compare to $199 traditional custom song studios</p>
+              <ul class="perks">
+                <li>Full 3-minute studio MP3 (<strong id="chosenLabel">Version A</strong>)</li>
+                <li>Interactive "Unwrap Your Gift" shareable reveal page</li>
+                <li>Printable 300-DPI Framed Lyric Poster PDF</li>
+                <li>Instant delivery · Lifetime personal rights</li>
+              </ul>
+            </div>
+            <button class="btn btn-outline" onclick="startCheckout('standard')" id="btnStd">Unlock Standard ($29 One-Time)</button>
+          </div>
+
+          <div class="tier featured">
+            <span class="pop-pill">MOST POPULAR · SAVE $15</span>
+            <div>
+              <h3 class="serif" style="font-size:22px;color:var(--burgundy);">Complete Keepsake Bundle</h3>
+              <div class="price-big">$41 <span>one-time</span></div>
+              <p style="font-size:13px;color:var(--muted);">Can't decide between Version A &amp; B? Keep BOTH + Video</p>
+              <ul class="perks">
+                <li><strong>BOTH Version A &amp; Version B</strong> full 3-minute studio MP3s</li>
+                <li><strong>1080p Vertical Keepsake Lyric Video (MP4)</strong> ready for iMessage &amp; Instagram</li>
+                <li>Interactive "Unwrap Your Gift" reveal page (both tracks)</li>
+                <li>Printable 300-DPI Framed Lyric Poster PDF</li>
+              </ul>
+            </div>
+            <button class="btn btn-primary" onclick="startCheckout('bundle')" id="btnBundle">Unlock Both Versions + Video ($41)</button>
+          </div>
+        </div>
+        <p class="center" style="font-size:12px;color:var(--muted);margin-top:14px;">
+          Secure encrypted checkout powered by Creem · Instant download after payment · Questions? {{SUPPORT_EMAIL}}
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const orderId = location.pathname.split('/').pop();
+    let selectedVersion = 'a';
+    let trackedPaywall = false;
+    let currentOrder = null;
+
+    function pickVersion(v) {
+      selectedVersion = v;
+      document.getElementById('boxA').classList.toggle('selected', v === 'a');
+      document.getElementById('boxB').classList.toggle('selected', v === 'b');
+      document.getElementById('chosenLabel').textContent = v === 'a' ? 'Version A' : 'Version B';
+    }
+
+    async function pollOrder() {
+      const res = await fetch('/api/orders/' + orderId);
+      const data = await res.json();
+      currentOrder = data;
+
+      if (data.status === 'generating') {
+        setTimeout(pollOrder, 2200);
+        return;
+      }
+      if (data.status === 'failed') {
+        document.getElementById('genStepText').textContent = 'Generation encountered an issue: ' + (data.error_msg || 'Please try again.');
+        return;
+      }
+
+      document.getElementById('genSection').style.display = 'none';
+      document.getElementById('readySection').style.display = 'block';
+      if (data.engine_mode === 'demo') {
+        document.getElementById('demoBanner').style.display = 'block';
+      }
+
+      document.getElementById('songTitle').textContent = data.song_title || ('For ' + data.recipient_name);
+      document.getElementById('songSub').textContent = `Written for ${data.recipient_name} · ${data.occasion}` + (data.sender_name ? ` · From ${data.sender_name}` : '');
+      document.getElementById('labelA').textContent = data.vibe_a_label;
+      document.getElementById('labelB').textContent = data.vibe_b_label;
+
+      const audioA = document.getElementById('audioA');
+      const audioB = document.getElementById('audioB');
+      if (!audioA.src) audioA.src = data.is_paid && data.downloads.mp3_a ? (data.downloads.mp3_a + '?inline=1') : data.preview_a_url;
+      if (!audioB.src) audioB.src = data.is_paid && data.downloads.mp3_b ? (data.downloads.mp3_b + '?inline=1') : data.preview_b_url;
+
+      document.getElementById('lyricsVisible').textContent = data.lyrics_visible || '';
+
+      if (data.is_paid) {
+        document.getElementById('lyricsLockedWrap').style.display = 'none';
+        document.getElementById('paywallSection').style.display = 'none';
+        document.getElementById('unlockedSection').style.display = 'block';
+        const fullGiftUrl = location.origin + data.gift_url;
+        document.getElementById('giftLinkText').textContent = fullGiftUrl;
+        document.getElementById('openGiftBtn').href = data.gift_url;
+
+        const dl = document.getElementById('dlGrid');
+        dl.innerHTML = '';
+        if (data.downloads.mp3_a) dl.innerHTML += `<a class="dl-btn" href="${data.downloads.mp3_a}">⬇ Download Version A MP3</a>`;
+        if (data.downloads.mp3_b) dl.innerHTML += `<a class="dl-btn" href="${data.downloads.mp3_b}">⬇ Download Version B MP3</a>`;
+        if (data.downloads.poster_pdf) dl.innerHTML += `<a class="dl-btn gold" href="${data.downloads.poster_pdf}">🖼 Download Lyric Poster PDF</a>`;
+        if (data.downloads.video_mp4) dl.innerHTML += `<a class="dl-btn" href="${data.downloads.video_mp4}">🎬 Download 1080p Keepsake MP4</a>`;
+      } else {
+        document.getElementById('lyricsLocked').textContent = data.lyrics_locked_preview || '';
+        if (!trackedPaywall) {
+          trackedPaywall = true;
+          fetch('/api/event', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ event_name: 'paywall_view', order_id: orderId })
+          }).catch(() => {});
+        }
+      }
+    }
+
+    async function startCheckout(tier) {
+      const btn = tier === 'bundle' ? document.getElementById('btnBundle') : document.getElementById('btnStd');
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Opening Secure Checkout...';
+      try {
+        const res = await fetch('/api/checkout/' + orderId, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ tier, selected_version: selectedVersion })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Checkout failed');
+        if (data.checkout_url) {
+          location.href = data.checkout_url;
+        } else if (data.unlocked) {
+          await pollOrder();
+        }
+      } catch (e) {
+        alert(e.message);
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    }
+
+    pollOrder();
+  </script>
+</body>
+</html>

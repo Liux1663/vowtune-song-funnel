@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Custom Song Written Just For You — {{BRAND_NAME}}</title>
+  <style>
+    :root {
+      --bg: #1A0E13;
+      --card: #27151D;
+      --gold: #D4AA56;
+      --cream: #FAF3E8;
+      --muted: #CBB7AA;
+      --burgundy: #8E253A;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #381824 0%, var(--bg) 65%);
+      color: var(--cream);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .serif { font-family: Georgia, serif; }
+    .envelope-screen {
+      max-width: 520px; width: 100%; text-align: center;
+      background: rgba(39, 21, 29, 0.92);
+      border: 2px solid var(--gold);
+      border-radius: 24px;
+      padding: 44px 28px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .wax-seal {
+      width: 92px; height: 92px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #B8354E, #6A1525);
+      border: 3px solid var(--gold);
+      margin: 0 auto 22px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: Georgia, serif; font-size: 32px; color: #F9E3AE;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.4);
+      cursor: pointer;
+    }
+    .unwrap-btn {
+      margin-top: 26px;
+      background: linear-gradient(135deg, #D9B15E, #B78A36);
+      color: #241504; border: none; border-radius: 999px;
+      padding: 15px 34px; font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 10px 26px rgba(212,170,86,0.3);
+    }
+    .reveal-screen {
+      display: none;
+      max-width: 680px; width: 100%;
+      background: rgba(39, 21, 29, 0.94);
+      border: 1.5px solid var(--gold);
+      border-radius: 24px;
+      padding: 32px 26px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .vinyl {
+      width: 150px; height: 150px; border-radius: 50%;
+      margin: 0 auto 20px;
+      background: radial-gradient(circle, #FAF3E8 0 10%, #8E253A 10% 34%, #1C1216 34% 94%, var(--gold) 94% 100%);
+      border: 3px solid var(--gold);
+      animation: spin 10s linear infinite;
+      animation-play-state: paused;
+    }
+    .vinyl.spinning { animation-play-state: running; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    audio { width: 100%; margin: 16px 0; }
+    .lyrics {
+      background: rgba(250, 243, 232, 0.06);
+      border: 1px solid rgba(212, 170, 86, 0.32);
+      border-radius: 16px;
+      padding: 20px;
+      white-space: pre-line;
+      font-family: Georgia, serif;
+      font-size: 16px;
+      line-height: 1.75;
+      margin-top: 16px;
+    }
+    .dl-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
+    .dl-bar a {
+      text-decoration: none; color: #241504; background: var(--gold);
+      padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="envelope-screen" id="envScreen">
+    <div class="wax-seal" onclick="unwrapGift()">♪</div>
+    <div style="font-size:12px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;margin-bottom:10px;">Personal Musical Keepsake</div>
+    <h1 class="serif" id="envTitle" style="font-size:34px;line-height:1.2;">A Custom Song For You</h1>
+    <p id="envFrom" style="color:var(--muted);margin-top:10px;font-size:16px;"></p>
+    <button class="unwrap-btn" onclick="unwrapGift()">Tap to Unwrap &amp; Play ♪</button>
+  </div>
+
+  <div class="reveal-screen" id="revScreen">
+    <div class="vinyl" id="vinylDisc"></div>
+    <div style="text-align:center;">
+      <div id="occTag" style="font-size:12px;letter-spacing:1.8px;color:var(--gold);text-transform:uppercase;"></div>
+      <h1 class="serif" id="revTitle" style="font-size:32px;margin:6px 0;"></h1>
+      <p id="revSub" style="color:var(--muted);font-size:15px;"></p>
+    </div>
+
+    <audio id="mainPlayer" controls></audio>
+    <div id="secondTrackWrap" style="display:none;margin-top:8px;">
+      <div style="font-size:12px;color:var(--gold);font-weight:700;text-transform:uppercase;">Bonus Second Version</div>
+      <audio id="secondPlayer" controls></audio>
+    </div>
+
+    <div class="lyrics" id="revLyrics"></div>
+    <div class="dl-bar" id="revDownloads"></div>
+  </div>
+
+  <script>
+    const token = location.pathname.split('/').pop();
+    let giftData = null;
+
+    async function loadGift() {
+      const res = await fetch('/api/gift/' + token);
+      if (!res.ok) {
+        document.getElementById('envTitle').textContent = 'This gift link is not unlocked yet.';
+        return;
+      }
+      giftData = await res.json();
+      document.getElementById('envTitle').textContent = `A Custom Song Written For ${giftData.recipient_name}`;
+      document.getElementById('envFrom').textContent = giftData.sender_name ? `From ${giftData.sender_name} · ${giftData.occasion}` : giftData.occasion;
+      document.getElementById('occTag').textContent = giftData.occasion;
+      document.getElementById('revTitle').textContent = giftData.song_title;
+      document.getElementById('revSub').textContent = `Written exclusively for ${giftData.recipient_name}` + (giftData.sender_name ? ` · With love from ${giftData.sender_name}` : '');
+      document.getElementById('revLyrics').textContent = giftData.lyrics;
+      document.getElementById('mainPlayer').src = giftData.audio_primary_url;
+
+      if (giftData.audio_secondary_url) {
+        document.getElementById('secondTrackWrap').style.display = 'block';
+        document.getElementById('secondPlayer').src = giftData.audio_secondary_url;
+      }
+
+      const bar = document.getElementById('revDownloads');
+      if (giftData.downloads.mp3_a) bar.innerHTML += `<a href="${giftData.downloads.mp3_a}">⬇ MP3 (Version A)</a>`;
+      if (giftData.downloads.mp3_b) bar.innerHTML += `<a href="${giftData.downloads.mp3_b}">⬇ MP3 (Version B)</a>`;
+      if (giftData.downloads.poster_pdf) bar.innerHTML += `<a href="${giftData.downloads.poster_pdf}">🖼 Printable Lyric Poster PDF</a>`;
+      if (giftData.downloads.video_mp4) bar.innerHTML += `<a href="${giftData.downloads.video_mp4}">🎬 Keepsake 1080p Video MP4</a>`;
+    }
+
+    const mainPlayer = document.getElementById('mainPlayer');
+    const vinyl = document.getElementById('vinylDisc');
+    mainPlayer.addEventListener('play', () => vinyl.classList.add('spinning'));
+    mainPlayer.addEventListener('pause', () => vinyl.classList.remove('spinning'));
+    mainPlayer.addEventListener('ended', () => vinyl.classList.remove('spinning'));
+
+    function unwrapGift() {
+      document.getElementById('envScreen').style.display = 'none';
+      document.getElementById('revScreen').style.display = 'block';
+      mainPlayer.play().catch(() => {});
+    }
+
+    loadGift();
+  </script>
+</body>
+</html>
