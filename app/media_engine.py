@@ -211,6 +211,30 @@ async def _generate_via_google_lyria(full_path: Path, style_prompt: str, lyrics_
     return f"google_{model}"
 
 
+def _extract_audio_url(obj) -> str | None:
+    if isinstance(obj, dict):
+        for k in ("audio", "audio_file", "output"):
+            sub = obj.get(k)
+            if isinstance(sub, dict) and isinstance(sub.get("url"), str) and sub["url"].startswith("http"):
+                return sub["url"]
+            if isinstance(sub, str) and sub.startswith("http"):
+                return sub
+        if isinstance(obj.get("url"), str) and obj["url"].startswith("http"):
+            u = obj["url"]
+            if any(ext in u.lower() for ext in (".mp3", ".wav", ".m4a", "fal.media")):
+                return u
+        for v in obj.values():
+            found = _extract_audio_url(v)
+            if found:
+                return found
+    elif isinstance(obj, list):
+        for item in obj:
+            found = _extract_audio_url(item)
+            if found:
+                return found
+    return None
+
+
 async def _generate_via_fal_minimax(full_path: Path, style_prompt: str, lyrics_text: str) -> str:
     fal_key = os.getenv("FAL_KEY", "").strip()
     endpoint = os.getenv("FAL_MUSIC_ENDPOINT", "fal-ai/minimax-music/v2").strip().lstrip("/")
@@ -221,38 +245,14 @@ async def _generate_via_fal_minimax(full_path: Path, style_prompt: str, lyrics_t
     else:
         payload = {"prompt": style_prompt[:290], "lyrics_prompt": lyrics_text[:2900]}
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        submit = await client.post(f"https://queue.fal.run/{endpoint}", headers=headers, json=payload)
-        if submit.status_code >= 400:
-            raise RuntimeError(f"fal submit {submit.status_code}: {submit.text[:300]}")
-        submit_data = submit.json()
-        status_url = submit_data.get("status_url")
-        response_url = submit_data.get("response_url")
-        if not response_url and submit_data.get("request_id"):
-            req_id = submit_data["request_id"]
-            status_url = f"https://queue.fal.run/{endpoint}/requests/{req_id}/status"
-            response_url = f"https://queue.fal.run/{endpoint}/requests/{req_id}"
-
-        audio_url = (submit_data.get("audio") or {}).get("url")
+    async with httpx.AsyncClient(timeout=210.0) as client:
+        resp = await client.post(f"https://fal.run/{endpoint}", headers=headers, json=payload)
+        if resp.status_code >= 400:
+            raise RuntimeError(f"fal.run {resp.status_code}: {resp.text[:300]}")
+        res_json = resp.json()
+        audio_url = _extract_audio_url(res_json)
         if not audio_url:
-            for _ in range(75):
-                await asyncio.sleep(3.0)
-                st = await client.get(status_url, headers=headers)
-                if st.status_code >= 400:
-                    raise RuntimeError(f"fal status {st.status_code}: {st.text[:300]}")
-                st_json = st.json()
-                if st_json.get("status") == "COMPLETED":
-                    res = await client.get(response_url, headers=headers)
-                    if res.status_code >= 400:
-                        raise RuntimeError(f"fal result {res.status_code}: {res.text[:300]}")
-                    res_json = res.json()
-                    audio_url = (res_json.get("audio") or {}).get("url") or (res_json.get("audio_file") or {}).get("url")
-                    break
-                if st_json.get("status") in ("FAILED", "CANCELLED"):
-                    raise RuntimeError(f"fal.ai generation failed: {st_json}")
-
-        if not audio_url:
-            raise RuntimeError("fal.ai timed out before returning audio URL")
+            raise RuntimeError(f"fal.run missing audio url: {str(res_json)[:260]}")
 
         audio_resp = await client.get(audio_url, timeout=90.0)
         audio_resp.raise_for_status()
