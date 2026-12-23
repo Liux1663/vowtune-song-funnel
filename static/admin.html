@@ -63,8 +63,13 @@
         <div class="card"><div class="kpi-label">成交单数 / 客单价 AOV / CPA</div><div class="kpi-val" style="font-size:20px;" id="kUnit">0 单</div></div>
       </div>
 
+      <div class="card" style="border-color:#C49A48;">
+        <h3 style="margin-bottom:12px;">🎯 仅看 Google 广告真实访客漏斗（<code>utm_source=google</code> · 剔除自测）</h3>
+        <div class="grid-4" id="googleFunnelGrid" style="margin-bottom:0;"></div>
+      </div>
+
       <div class="card">
-        <h3 style="margin-bottom:12px;">📊 漏斗各步骤转化实况（找掉率最高的一步）</h3>
+        <h3 style="margin-bottom:12px;">📊 全站漏斗汇总（含直接访问与自测）</h3>
         <div class="grid-4" id="funnelGrid" style="margin-bottom:0;"></div>
       </div>
 
@@ -124,10 +129,21 @@
       document.getElementById('kRoas').textContent = d.roas !== null ? (d.roas.toFixed(2) + 'x') : '-';
       document.getElementById('kUnit').textContent = `${d.paid_count} 单 · AOV ${d.aov ? '$'+d.aov : '-'} · CPA ${d.cpa ? '$'+d.cpa : '-'}`;
 
+      const gev = d.google_events || {};
+      const gSteps = [
+        ['1. 广告进站 / 听样曲', `${gev.landing_view || 0} / ${gev.sample_play || 0}`],
+        ['2. 填名 / 进入第 2 步', `${gev.name_typed || 0} / ${gev.quiz_step_2 || 0}`],
+        ['3. 留邮提交 / 出2版试听', `${gev.order_submitted || 0} / ${gev.preview_generated || 0}`],
+        ['4. 看付费墙 / 点结账 / 实付', `${gev.paywall_view || 0} / ${gev.checkout_click || 0} / ${gev.purchase || 0}`]
+      ];
+      document.getElementById('googleFunnelGrid').innerHTML = gSteps.map(([k, v]) =>
+        `<div style="background:#11141C;border:1px solid #3D3322;border-radius:10px;padding:12px;"><div class="kpi-label">${k}</div><div style="font-size:22px;font-weight:800;color:var(--gold);">${v}</div></div>`
+      ).join('');
+
       const ev = d.events || {};
       const steps = [
-        ['1. 着陆页访问', ev.landing_view || 0],
-        ['2. 填完步2选风格', ev.quiz_step_2 || 0],
+        ['1. 着陆页访问 / 听样曲', `${ev.landing_view || 0} / ${ev.sample_play || 0}`],
+        ['2. 填名 / 步2选风格', `${ev.name_typed || 0} / ${ev.quiz_step_2 || 0}`],
         ['3. 留邮箱生成2版试听', ev.preview_generated || 0],
         ['4. 看到付费墙 / 点击结账', `${ev.paywall_view || 0} / ${ev.checkout_click || 0} (${d.paywall_ctr}%)`]
       ];

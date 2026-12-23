@@ -90,8 +90,23 @@
       align-items: start;
     }
     @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; gap: 24px; }
+      header { padding: 12px 16px; }
+      .nav-badge { display: none; }
+      .hero { grid-template-columns: 1fr; gap: 18px; padding: 10px 16px 28px; }
+      .quiz-card { order: -1; padding: 20px 18px; }
+      .mobile-hero-head { display: block !important; }
+      .desktop-hero-head { display: none; }
     }
+    .mobile-hero-head { display: none; margin-bottom: 14px; }
+    .mobile-hero-head h1 { font-size: 26px; line-height: 1.18; margin-bottom: 6px; }
+    .mobile-hero-head p { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+    .quick-sample-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #FDF7EC; border: 1px solid #E9D7B5; border-radius: 12px;
+      padding: 9px 12px; margin-bottom: 14px;
+    }
+    .quick-sample-bar span { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+    .quick-sample-bar small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
     .eyebrow {
       display: inline-block;
       font-size: 12px;
@@ -351,7 +366,7 @@
 </head>
 <body>
   <div class="topbar">
-    <strong>Try 2 Custom Song Previews FREE</strong> — Hear their real name &amp; story in 2 minutes. One-time <strong>$29</strong> only if you love it. <strong>No subscriptions ever.</strong>
+    <strong>Ready in 2 Minutes:</strong> Hear <strong>2 Custom Song Previews FREE</strong> · One-time <strong>$29</strong> only if you love it · <strong>Zero subscriptions.</strong>
   </div>
 
   <header>
@@ -364,11 +379,13 @@
 
   <main class="hero">
     <section>
-      <span class="eyebrow">Studio-Quality Personalized Song Gift</span>
-      <h1>Turn Your Real Story Into a <em>Custom Song</em> They'll Play Forever.</h1>
-      <p class="sub">
-        Skip the generic greeting card — and skip the $199 / 7-day wait. Share 3 real memories and hear <strong>2 distinct studio previews</strong> singing their exact name in under 2 minutes.
-      </p>
+      <div class="desktop-hero-head">
+        <span class="eyebrow">Instant Custom Song Gift · Christmas, Mom &amp; Family</span>
+        <h1>Turn Their Name &amp; Story Into a <em>Custom Song</em> in 2 Minutes.</h1>
+        <p class="sub">
+          Need an unforgettable gift for Christmas, Mom, or your partner right now? Skip the $199 / 7-day waitlist — share 3 memories and hear <strong>2 real studio vocal previews FREE</strong> before paying a cent.
+        </p>
+      </div>
 
       <div class="trust-strip">
         <span>Free 35s preview of 2 versions</span>
@@ -388,25 +405,25 @@
         </div>
       </div>
 
-      <div class="samples-box">
+      <div class="samples-box" id="samples">
         <div class="samples-title">Listen to Real Studio Samples (Full Vocals)</div>
         <div class="sample-item">
           <div class="sample-meta">
-            <strong>"Oh Sarah" — Anniversary Gift</strong>
-            <span>Warm Acoustic Folk · Intimate Male Vocal</span>
-          </div>
-          <button class="play-mini" data-sample="anniversary">▶ Play</button>
-        </div>
-        <div class="sample-item">
-          <div class="sample-meta">
-            <strong>"Steady Warm Light" — Christmas / Partner Gift</strong>
+            <strong>"Steady Warm Light" — Christmas &amp; Family Gift</strong>
             <span>Modern Nashville Country · Expressive Female Vocal</span>
           </div>
           <button class="play-mini" data-sample="christmas">▶ Play</button>
         </div>
         <div class="sample-item">
           <div class="sample-meta">
-            <strong>"Forever's Worth" — Wedding / Birthday Tribute</strong>
+            <strong>"Oh Sarah" — Wife / Anniversary Gift</strong>
+            <span>Warm Acoustic Folk · Intimate Male Vocal</span>
+          </div>
+          <button class="play-mini" data-sample="anniversary">▶ Play</button>
+        </div>
+        <div class="sample-item">
+          <div class="sample-meta">
+            <strong>"Forever's Worth" — Mom / Birthday / Wedding Tribute</strong>
             <span>Cinematic Grand Piano Ballad · Heartfelt Male Vocal</span>
           </div>
           <button class="play-mini" data-sample="wedding">▶ Play</button>
@@ -416,6 +433,16 @@
     </section>
 
     <section class="quiz-card" id="quiz">
+      <div class="mobile-hero-head">
+        <span class="eyebrow" style="margin-bottom:8px;">Ready in 2 Mins · $29 One-Time (vs $199)</span>
+        <h1>Turn Their Name Into a <em>Custom Song Gift</em>.</h1>
+        <p>Hear <strong>2 real studio previews FREE</strong> before you pay. No card needed · Zero subscriptions.</p>
+        <div class="quick-sample-bar">
+          <span>🎵 Hear Real Studio Sample<small>"Steady Warm Light" — Christmas Vocal</small></span>
+          <button type="button" class="play-mini" data-sample="christmas">▶ Play</button>
+        </div>
+      </div>
+
       <div class="progress-head">
         <span id="stepLabel">Step 1 of 4 · Who Is It For?</span>
         <span id="stepPct">25%</span>
@@ -425,24 +452,25 @@
       <!-- STEP 1 -->
       <div class="step active" data-step="1">
         <h2>Who are we writing this song for?</h2>
-        <p class="hint">We weave their exact name into the chorus so it hits home immediately.</p>
+        <p class="hint">We weave their exact name into the chorus — takes 45 seconds to personalize.</p>
 
         <div class="pill-grid" id="relGrid">
-          <button type="button" class="pill selected" data-val="Wife / Husband">Wife / Husband<small>Anniversary or everyday love</small></button>
-          <button type="button" class="pill" data-val="Partner / Girlfriend / Boyfriend">Partner / Girlfriend / Boyfriend<small>Romantic &amp; personal</small></button>
-          <button type="button" class="pill" data-val="Mom / Dad">Mom / Dad<small>Heartfelt family tribute</small></button>
-          <button type="button" class="pill" data-val="Best Friend / Family">Best Friend / Family<small>Birthday, wedding, or holiday</small></button>
+          <button type="button" class="pill selected" data-val="Mom / Dad">Mom / Dad<small>Heartfelt Christmas or family gift</small></button>
+          <button type="button" class="pill" data-val="Wife / Husband">Wife / Husband<small>Christmas, anniversary, or love</small></button>
+          <button type="button" class="pill" data-val="Partner / Girlfriend / Boyfriend">Partner / GF / BF<small>Romantic &amp; deeply personal</small></button>
+          <button type="button" class="pill" data-val="Best Friend / Family">Family / Friend<small>Holiday, birthday, or wedding</small></button>
         </div>
 
-        <label class="field-label" for="recipientName">Their First Name (sung in the song) *</label>
-        <input type="text" id="recipientName" placeholder="e.g., Sarah, Michael, Mom" maxlength="60" />
+        <label class="field-label" for="recipientName">Their First Name (sung in the chorus) *</label>
+        <input type="text" id="recipientName" placeholder="e.g., Mom, Sarah, Michael" maxlength="60" />
 
         <label class="field-label" for="occasion">What's the occasion?</label>
         <select id="occasion">
+          <option value="Christmas / Holiday Gift" selected>Christmas / Holiday Gift</option>
+          <option value="Mom / Family Tribute">Mom / Family Tribute</option>
           <option value="Anniversary">Anniversary</option>
-          <option value="Valentine's Day">Valentine's Day</option>
           <option value="Birthday">Birthday</option>
-          <option value="Christmas / Holiday Gift">Christmas / Holiday Gift</option>
+          <option value="Valentine's Day">Valentine's Day</option>
           <option value="Wedding / First Dance">Wedding / First Dance</option>
           <option value="Just Because">Just Because</option>
         </select>
@@ -450,6 +478,7 @@
         <div class="btn-row">
           <button type="button" class="btn btn-primary" onclick="nextStep(2)">Continue to Musical Style →</button>
         </div>
+        <div class="micro-note">Free to preview 2 studio versions · No credit card required</div>
       </div>
 
       <!-- STEP 2 -->
@@ -598,14 +627,23 @@
       if (currentBtn) { currentBtn.classList.remove('playing'); currentBtn.textContent = '▶ Play'; }
     });
 
-    // Relationship single-select
-    let selectedRel = 'Wife / Husband';
+    // Relationship single-select + micro-funnel tracking
+    let selectedRel = 'Mom / Dad';
+    let trackedName = false;
+    let trackedRel = false;
     document.querySelectorAll('#relGrid .pill').forEach(p => {
       p.addEventListener('click', () => {
         document.querySelectorAll('#relGrid .pill').forEach(x => x.classList.remove('selected'));
         p.classList.add('selected');
         selectedRel = p.dataset.val;
+        if (!trackedRel) { trackedRel = true; track('rel_click', { rel: selectedRel }); }
       });
+    });
+    document.getElementById('recipientName').addEventListener('input', (e) => {
+      if (!trackedName && e.target.value.trim().length >= 2) {
+        trackedName = true;
+        track('name_typed');
+      }
     });
 
     // Vibe multi-select (keep exactly 2 active)

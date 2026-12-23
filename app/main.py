@@ -373,14 +373,23 @@ def get_sample_audio(sample_key: str):
 
 @app.post("/api/event")
 def api_log_event(req: EventRequest):
+    utm_source = req.utm_source
+    utm_campaign = req.utm_campaign
+    utm_term = req.utm_term
+    if req.order_id and not utm_source:
+        o = get_order(req.order_id)
+        if o:
+            utm_source = o.get("utm_source") or ""
+            utm_campaign = utm_campaign or (o.get("utm_campaign") or "")
+            utm_term = utm_term or (o.get("utm_term") or "")
     log_event(
         event_name=req.event_name,
         session_id=req.session_id,
         order_id=req.order_id,
         meta=req.meta,
-        utm_source=req.utm_source,
-        utm_campaign=req.utm_campaign,
-        utm_term=req.utm_term,
+        utm_source=utm_source,
+        utm_campaign=utm_campaign,
+        utm_term=utm_term,
     )
     return {"ok": True}
 

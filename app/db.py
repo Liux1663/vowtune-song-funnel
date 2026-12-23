@@ -242,6 +242,12 @@ def get_admin_summary() -> dict:
             r["event_name"]: int(r["c"])
             for r in conn.execute("SELECT event_name, COUNT(*) AS c FROM funnel_events GROUP BY event_name").fetchall()
         }
+        google_events = {
+            r["event_name"]: int(r["c"])
+            for r in conn.execute(
+                "SELECT event_name, COUNT(*) AS c FROM funnel_events WHERE utm_source = 'google' GROUP BY event_name"
+            ).fetchall()
+        }
         orders = [dict(r) for r in conn.execute("SELECT * FROM orders ORDER BY created_at DESC LIMIT 50").fetchall()]
         paid_orders = [o for o in orders if o["status"] in ("paid_standard", "paid_bundle")]
         total_revenue = round(sum(float(o["price_usd"] or 0) for o in paid_orders), 2)
@@ -275,6 +281,8 @@ def get_admin_summary() -> dict:
 
         return {
             "events": events,
+            "google_events": google_events,
+            "google_orders": sum(1 for o in orders if o.get("utm_source") == "google"),
             "total_orders": len(orders),
             "paid_count": paid_count,
             "total_revenue": total_revenue,
